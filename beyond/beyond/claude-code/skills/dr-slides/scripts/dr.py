@@ -11,6 +11,10 @@ Comandos
   dr.py verificar  DECK.dr.html            regras do design system (fontes, cores, classes, imagens, estrutura)
   dr.py gerar      DECK.dr.html -o SAIDA   HTML único, autocontido (fontes, imagens WebP, motor); roda `verificar` antes
   dr.py pendencias DECK.dr.html            lista PENDENTE:, PARA O DESIGN: e imagens pedidas
+  dr.py montar     PARTES... -o DECK.dr.html --edicao "Outubro · 2026"
+                                           junta as partes dos apresentadores no deck final (capa, agenda e encerramento geradas)
+  dr.py pacote     PARTE.dr.html --versao N -o PASTA
+                                           gera o que vai para o Drive: zip do fonte com img/, pré-visualização, pendências e entrega.json
   dr.py componentes                        regenera COMPONENTES.md a partir dos comentários @componente do CSS
   dr.py construir  FONTE.html -o SAIDA     (legado) substitui marcadores /*DR:...*/ e {{SVG:}} {{IMG:}} numa página livre
 
@@ -27,7 +31,13 @@ CSS = os.path.join(SLIDES, 'design-system.css')
 PESOS = {'regular': 400, 'italic': 400, 'medium': 500, 'semibold': 600, 'bold': 700, 'extrabold': 800, 'black': 900}
 FAMILIAS = {'rethinksans': 'Rethink Sans', 'sofiasansextracondensed': 'Sofia Sans Extra Condensed'}
 
-SECOES = {'marca', 'cerimonia', 'institucional', 'receita', 'pessoas', 'premio'}
+SECOES = {'marca', 'cerimonia', 'institucional', 'receita', 'pessoas', 'premio', 'roxo', 'verde', 'laranja', 'rosa'}
+GENERICAS = {'roxo', 'verde', 'laranja', 'rosa'}
+ESCURAS = {'roxo', 'rosa', 'institucional', 'cerimonia', 'premio'}  # cor viva escura: texto branco
+# limites de texto (avisos, não erros): empurram o conteúdo para o que cabe no telão
+LIMITE_TITULO = {'g': 28, 'frase': 70, 'm': 70, '': 70}
+LIMITES = {'dr-sub': 90, 'dr-texto': 300, 'dr-legenda': 160, 'dr-pilula': 40, 'dr-item': 90, 'dr-aba': 24}
+VOID = {'img', 'br', 'hr', 'meta', 'link', 'input', 'source', 'wbr'}
 FUNDOS = {'branco', 'grade', 'nevoa', 'lilas', 'lilas-grade', 'hachura', 'cor', 'clara', 'escuro'}
 MODIFICADORES = {'g', 'frase', 'm', 'p', 'centro', 'meio', 'coluna', 'base', 'esticar', 'cor', 'viva', 'cheia',
                  'sem-sombra', 'escura', 'inversa', 'numerada', 'contida', 'sem-borda', 'recorte', 'q', 'gira', 'sec'}
@@ -39,6 +49,11 @@ TAGS_PROIBIDAS = {'script', 'style', 'link', 'iframe', 'object', 'embed', 'font'
 
 def tokens():
     return set(re.findall(r'--([a-z0-9-]+)\s*:', open(CSS, encoding='utf-8').read()))
+
+
+def versao_css():
+    m = re.search(r'design system v(\d+\.\d+\.\d+)', open(CSS, encoding='utf-8').read())
+    return m.group(1) if m else '0.0.0'
 
 
 def classes_css():
@@ -58,13 +73,52 @@ class Leitor(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.erros, self.avisos, self.imgs, self.secoes = [], [], [], []
         self.slide = 0
-        self.pilha = []
+        self.pilha = []  # elementos abertos com limite de texto: [tag, limite, nome, texto]
+        self.contexto = []  # classes dos elementos abertos (para p/li dentro de card, pasta e lista)
+        self.agenda = []
 
     def onde(self):
         return 'slide %d (linha %d)' % (self.slide, self.getpos()[0])
 
+    def limite_de(self, tag, cls):
+        if 'dr-titulo' in cls:
+            mod = next((m for m in ('g', 'frase', 'm') if m in cls), '')
+            return LIMITE_TITULO[mod], 'título' + (' (%s)' % mod if mod else '')
+        for c in LIMITES:
+            if c in cls:
+                return LIMITES[c], c
+        anc = [c for lista in self.contexto for c in lista]
+        if tag == 'p' and ('dr-card' in anc or 'dr-pasta' in anc):
+            return 90, 'texto de card/pasta'
+        if tag == 'li' and 'dr-lista' in anc:
+            return 70, 'item de lista'
+        return None, None
+
+    def handle_data(self, data):
+        for e in self.pilha:
+            e[3] += data
+
+    def handle_endtag(self, tag):
+        if tag in VOID:
+            return
+        if self.contexto:
+            self.contexto.pop()
+        for i in range(len(self.pilha) - 1, -1, -1):
+            if self.pilha[i][0] == tag:
+                _, lim, nome, texto = self.pilha.pop(i)
+                n = len(' '.join(texto.split()))
+                if n > lim:
+                    self.avisos.append('slide %d: texto longo (%d > %d) em %s: «%s…»' % (self.slide, n, lim, nome, ' '.join(texto.split())[:40]))
+                break
+
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        cls = (a.get('class') or '').split()
+        if tag not in VOID:
+            self.contexto.append(cls)
+            lim, nome = self.limite_de(tag, cls)
+            if lim:
+                self.pilha.append([tag, lim, nome, ''])
         if tag == 'section':
             self.slide += 1
             cls = (a.get('class') or '').split()
@@ -76,6 +130,10 @@ class Leitor(HTMLParser):
             if a.get('data-fundo') and a['data-fundo'] not in FUNDOS:
                 self.erros.append('%s: data-fundo="%s" inválido (use %s)' % (self.onde(), a['data-fundo'], ', '.join(sorted(FUNDOS))))
             self.secoes.append({'slide': self.slide, 'secao': sec, 'notas': False})
+            if sec in GENERICAS and not a.get('data-rotulo') and a.get('data-rodape') != 'nenhum':
+                self.avisos.append('%s: seção genérica "%s" sem data-rotulo: o rodapé ficará sem o nome do bloco' % (self.onde(), sec))
+            if a.get('data-agenda'):
+                self.agenda.append((self.slide, a['data-agenda']))
         if tag in TAGS_PROIBIDAS:
             self.erros.append('%s: <%s> não é permitido no conteúdo' % (self.onde(), tag))
         for k, v in attrs:
@@ -142,7 +200,7 @@ def verificar(caminho, silencioso=False):
             print('ERRO  ', e)
         for w in L.avisos:
             print('aviso ', w)
-        print('%d slide(s) · %d erro(s) · %d aviso(s)' % (len(L.secoes), len(L.erros), len(L.avisos)))
+        print('%d slide(s) · %d erro(s) · %d aviso(s) · design system v%s' % (len(L.secoes), len(L.erros), len(L.avisos), versao_css()))
     return L
 
 
@@ -204,6 +262,7 @@ def gerar(caminho, saida):
     rep = {
         '/*DR:TITULO*/': html.escape(meta.get('titulo', 'Difusão Recorrente')),
         '/*DR:RODAPE*/': html.escape(meta.get('rodape', 'DR Beyond 2026')),
+        '/*DR:VERSAO*/': versao_css(),
         '/*DR:FONTES*/': fontes(),
         '/*DR:CSS*/': open(CSS, encoding='utf-8').read(),
         '/*DR:SLIDES*/': slides,
@@ -219,23 +278,184 @@ def gerar(caminho, saida):
     print('ok %s · %d slide(s) · %d imagem(ns) · %.1f MB' % (saida, len(L.secoes), len(imagens), os.path.getsize(saida) / 1048576))
 
 
-def pendencias(caminho):
+def listar_pendencias(caminho):
     fonte, _ = ler(caminho)
-    partes = re.split(r'(?=<section\b)', fonte)
-    n = 0
-    total = 0
-    for p in partes:
+    saida, n = [], 0
+    for p in re.split(r'(?=<section\b)', fonte):
         if not p.startswith('<section'):
             continue
         n += 1
         texto = re.sub(r'<[^>]+>', ' ', p)
         for m in re.finditer(r'(PENDENTE|PARA O DESIGN):\s*([^\n<]+)', texto):
-            print('slide %2d · %s: %s' % (n, m.group(1), m.group(2).strip()))
-            total += 1
+            saida.append((n, m.group(1), m.group(2).strip()))
         for m in re.finditer(r'data-pedido="([^"]+)"', p):
-            print('slide %2d · IMAGEM: %s' % (n, html.unescape(m.group(1))))
-            total += 1
-    print('%d pendência(s)' % total)
+            saida.append((n, 'IMAGEM', html.unescape(m.group(1))))
+    return saida
+
+
+def pendencias(caminho):
+    itens = listar_pendencias(caminho)
+    for n, tipo, txt in itens:
+        print('slide %2d · %s: %s' % (n, tipo, txt))
+    print('%d pendência(s)' % len(itens))
+
+
+# ---------------------------------------------------------------- montagem (designer)
+CAPA = """<section class="dr" data-secao="marca" data-rodape="nenhum">
+  <svg class="dr-forma" data-forma="octogono" data-cores="p300,p700,p600,p400,p300" data-cy="560" data-r="1500" data-rmin=".36" data-n="5"></svg>
+  <div class="dr-selo" data-a="escala"></div>
+  <div class="dr-topo"><span class="dr-pilula" data-a="sobe">Difusão Recorrente</span><span class="dr-pilula" data-a="sobe">%(edicao)s</span></div>
+  <div class="dr-aba-be" data-a="sobe"></div>
+  <aside class="dr-notas">Tela de abertura. Fica no ar enquanto todos se acomodam.</aside>
+</section>
+"""
+ENCERRAMENTO = """<section class="dr" data-secao="marca" data-rodape="nenhum">
+  <svg class="dr-forma" data-forma="octogono" data-cores="p300,p700,p600,p400,p300" data-cy="560" data-r="1500" data-rmin=".36" data-n="5"></svg>
+  <div class="dr-selo" data-a="escala"></div>
+  <div class="dr-topo"><span class="dr-pilula" data-a="sobe">Obrigado!</span><span class="dr-pilula" data-a="sobe">Até o próximo DR</span></div>
+  <div class="dr-aba-be" data-a="sobe"></div>
+  <aside class="dr-notas">Encerramento.</aside>
+</section>
+"""
+
+
+def ler_parte(caminho):
+    """Uma parte = um arquivo .dr.html de um apresentador, com o cabeçalho
+    <!-- dr:parte bloco="Receita" apresentador="Nome" cargo="Cargo" secao="verde" -->"""
+    fonte = open(caminho, encoding='utf-8').read()
+    m = re.search(r'<!--\s*dr:parte(.*?)-->', fonte, re.S)
+    if not m:
+        sys.exit('%s: falta o cabeçalho <!-- dr:parte bloco="…" apresentador="…" cargo="…" secao="…" -->' % caminho)
+    meta = {k: html.unescape(v) for k, v in re.findall(r'(\w+)="([^"]*)"', m.group(1))}
+    for k in ('bloco', 'secao'):
+        if not meta.get(k):
+            sys.exit('%s: o cabeçalho dr:parte precisa de %s=' % (caminho, k))
+    if meta['secao'] not in SECOES:
+        sys.exit('%s: secao="%s" inválida (use %s)' % (caminho, meta['secao'], ', '.join(sorted(SECOES))))
+    corpo = re.sub(r'<!--\s*dr:parte.*?-->', '', fonte, flags=re.S).strip()
+    # imagens: reescreve para caminho relativo ao arquivo de saída (feito em montar)
+    return meta, corpo, os.path.dirname(os.path.abspath(caminho))
+
+
+def agenda_html(partes):
+    n = len(partes)
+    cols = {1: 'dr-grid-2', 2: 'dr-grid-2', 3: 'dr-grid-3', 4: 'dr-grid-4'}[n]
+    pastas = []
+    for i, (meta, corpo, _) in enumerate(partes, 1):
+        itens = [html.escape(x) for x in re.findall(r'<section[^>]*?data-agenda="([^"]*)"', corpo)][:5]
+        quem = ' · '.join(x for x in (meta.get('apresentador'), meta.get('cargo')) if x)
+        if len(quem) > 38:  # cargo longo não cabe na pílula da pasta: fica só o nome (o cargo vai para as notas)
+            quem = meta.get('apresentador', '')
+        inversa = ' inversa' if meta['secao'] in ESCURAS else ''
+        lista = '<ul class="dr-lista">' + ''.join('<li>%s</li>' % t for t in itens) + '</ul>' if itens else ''
+        pastas.append('      <div class="dr-pasta%s" data-secao="%s" data-a="sobe"><span class="dr-aba">%02d</span><h3>%s</h3>%s%s</div>'
+                      % (inversa, meta['secao'], i, html.escape(meta['bloco']),
+                         '<span class="dr-pilula">%s</span>' % html.escape(quem) if quem else '', lista))
+    return ('<section class="dr" data-secao="marca" data-fundo="nevoa" data-rotulo="Agenda">\n  <div class="dr-area">\n'
+            '    <div class="dr-cab"><h2 class="dr-titulo" data-a="palavras">A agenda de hoje</h2></div>\n'
+            '    <div class="%s">\n%s\n    </div>\n  </div>\n  <aside class="dr-notas">Agenda gerada a partir dos blocos do deck.</aside>\n</section>\n' % (cols, '\n'.join(pastas)))
+
+
+def montar(arquivos, saida, edicao, titulo, rodape, capa=True, agenda=True, encerramento=True):
+    partes = [ler_parte(a) for a in arquivos]
+    pasta_saida = os.path.dirname(os.path.abspath(saida))
+    blocos = []
+    for meta, corpo, base in partes:
+        def reescreve(m):
+            src = m.group(2)
+            if re.match(r'(https?:|data:)', src):
+                return m.group(0)
+            return '<img%ssrc="%s"' % (m.group(1), os.path.relpath(os.path.join(base, src), pasta_saida))
+        blocos.append(re.sub(r'<img\b([^>]*?)src="([^"]+)"', reescreve, corpo))
+    out = ['<!-- dr:deck titulo="%s" rodape="%s" -->' % (html.escape(titulo, quote=True), html.escape(rodape, quote=True)),
+           '<!-- Deck montado por dr.py montar a partir de: %s -->' % ', '.join(os.path.basename(a) for a in arquivos), '']
+    if capa:
+        out.append(CAPA % {'edicao': html.escape(edicao)})
+    if agenda:
+        if len(partes) > 4:
+            print('aviso  mais de 4 blocos: agenda não gerada. Monte à mão (PARA O DESIGN).')
+        else:
+            out.append(agenda_html(partes))
+    for (meta, _, _), b in zip(partes, blocos):
+        out.append('<!-- ===== %s%s ===== -->' % (meta['bloco'], ' · ' + meta['apresentador'] if meta.get('apresentador') else ''))
+        out.append(b + '\n')
+    if encerramento:
+        out.append(ENCERRAMENTO)
+    open(saida, 'w', encoding='utf-8').write('\n'.join(out))
+    print('ok %s · %d bloco(s) · %d slide(s) de conteúdo' % (saida, len(partes), sum(b.count('<section') for b in blocos)))
+    verificar(saida)
+
+
+# ---------------------------------------------------------------- pacote para o Drive
+def slug(txt):
+    import unicodedata
+    t = unicodedata.normalize('NFKD', txt).encode('ascii', 'ignore').decode().lower()
+    return re.sub(r'[^a-z0-9]+', '-', t).strip('-') or 'bloco'
+
+
+def pacote(caminho, versao, saida):
+    """Gera os arquivos de uma entrega no Drive:
+       DR-parte-<bloco>-vN.zip   fonte (parte.dr.html) + img/ com só as imagens usadas
+       DR-parte-<bloco>-vN.html  pré-visualização autocontida da parte
+       pendencias-<bloco>-vN.md  lista de PENDENTE / PARA O DESIGN / imagens pedidas
+       entrega.json              manifesto (bloco, apresentador, versão, slides, design system)"""
+    import json, shutil, tempfile, zipfile, datetime
+    L = verificar(caminho)
+    if L.erros:
+        sys.exit('não empacotado: corrija os erros acima.')
+    fonte = open(caminho, encoding='utf-8').read()
+    m = re.search(r'<!--\s*dr:parte(.*?)-->', fonte, re.S)
+    if not m:
+        sys.exit('falta o cabeçalho <!-- dr:parte bloco="…" apresentador="…" cargo="…" secao="…" -->')
+    meta = {k: html.unescape(v) for k, v in re.findall(r'(\w+)="([^"]*)"', m.group(1))}
+    base = os.path.dirname(os.path.abspath(caminho))
+    sl = slug(meta.get('bloco', 'bloco'))
+    nome = 'DR-parte-%s-v%d' % (sl, versao)
+    os.makedirs(saida, exist_ok=True)
+
+    # imagens: tudo vai para img/ dentro do pacote (caminhos relativos ao fonte)
+    usados, mapa = {}, {}
+    def troca(mm):
+        src = mm.group(2)
+        if re.match(r'(https?:|data:)', src):
+            return mm.group(0)
+        origem = os.path.normpath(os.path.join(base, src))
+        if origem not in mapa:
+            arc = 'img/' + os.path.basename(origem)
+            if arc in usados and usados[arc] != origem:
+                arc = 'img/%s-%s' % (hashlib.sha1(origem.encode()).hexdigest()[:6], os.path.basename(origem))
+            usados[arc] = origem
+            mapa[origem] = arc
+        return '<img%ssrc="%s"' % (mm.group(1), mapa[origem])
+    fonte_pkg = re.sub(r'<img\b([^>]*?)src="([^"]+)"', troca, fonte)
+
+    with zipfile.ZipFile(os.path.join(saida, nome + '.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('parte.dr.html', fonte_pkg)
+        for arc, origem in usados.items():
+            z.write(origem, arc)
+
+    # pré-visualização: gera a partir de uma cópia temporária com o cabeçalho de deck
+    tmp = tempfile.mkdtemp()
+    try:
+        for arc, origem in usados.items():
+            os.makedirs(os.path.join(tmp, os.path.dirname(arc)), exist_ok=True)
+            shutil.copy(origem, os.path.join(tmp, arc))
+        t = os.path.join(tmp, 'parte.dr.html')
+        open(t, 'w', encoding='utf-8').write('<!-- dr:deck titulo="DR · %s (parte v%d)" rodape="DR Beyond 2026" -->\n' % (html.escape(meta.get('bloco', ''), quote=True), versao) + fonte_pkg)
+        gerar(t, os.path.join(saida, nome + '.html'))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    itens = listar_pendencias(caminho)
+    linhas = ['# Pendências · %s · v%d' % (meta.get('bloco', ''), versao), '']
+    linhas += ['- slide %d · %s: %s' % i for i in itens] or ['Nenhuma pendência.']
+    open(os.path.join(saida, 'pendencias-%s-v%d.md' % (sl, versao)), 'w', encoding='utf-8').write('\n'.join(linhas) + '\n')
+    manifesto = {'bloco': meta.get('bloco'), 'apresentador': meta.get('apresentador'), 'cargo': meta.get('cargo'), 'secao': meta.get('secao'),
+                 'versao': versao, 'slides': len(L.secoes), 'imagens': len(usados), 'pendencias': len(itens),
+                 'design_system': versao_css(), 'gerado_em': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
+                 'arquivos': [nome + '.zip', nome + '.html', 'pendencias-%s-v%d.md' % (sl, versao)]}
+    json.dump(manifesto, open(os.path.join(saida, 'entrega.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+    print('ok pacote %s · v%d · %d slide(s) · %d imagem(ns) · %d pendência(s) → %s' % (meta.get('bloco'), versao, len(L.secoes), len(usados), len(itens), saida))
 
 
 def componentes():
@@ -275,6 +495,10 @@ def main():
     v = sub.add_parser('verificar'); v.add_argument('deck')
     g = sub.add_parser('gerar'); g.add_argument('deck'); g.add_argument('-o', '--saida', required=True)
     p = sub.add_parser('pendencias'); p.add_argument('deck')
+    m = sub.add_parser('montar'); m.add_argument('partes', nargs='+'); m.add_argument('-o', '--saida', required=True)
+    m.add_argument('--edicao', required=True, help='ex.: "Outubro · 2026"'); m.add_argument('--titulo'); m.add_argument('--rodape', default='DR Beyond 2026')
+    m.add_argument('--sem-capa', action='store_true'); m.add_argument('--sem-agenda', action='store_true'); m.add_argument('--sem-encerramento', action='store_true')
+    k = sub.add_parser('pacote'); k.add_argument('parte'); k.add_argument('--versao', type=int, required=True); k.add_argument('-o', '--saida', required=True)
     sub.add_parser('componentes')
     c = sub.add_parser('construir'); c.add_argument('fonte'); c.add_argument('-o', '--saida', required=True)
     a = ap.parse_args()
@@ -284,6 +508,10 @@ def main():
         gerar(a.deck, a.saida)
     elif a.cmd == 'pendencias':
         pendencias(a.deck)
+    elif a.cmd == 'montar':
+        montar(a.partes, a.saida, a.edicao, a.titulo or 'DR · ' + a.edicao, a.rodape, not a.sem_capa, not a.sem_agenda, not a.sem_encerramento)
+    elif a.cmd == 'pacote':
+        pacote(a.parte, a.versao, a.saida)
     elif a.cmd == 'componentes':
         componentes()
     elif a.cmd == 'construir':

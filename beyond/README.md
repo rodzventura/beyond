@@ -35,7 +35,7 @@ beyond/
 | Marca | Skills | Projetos |
 |---|---|---|
 | [`aurora`](aurora/README.md) | `aurora-brand`, `aurora-verbal`, `aurora-web`, `aurora-open-questions`, agent `aurora-revisor`, `/aurora-peca`, `/aurora-apresentacao` | `ascii-studio`, `modelos/deck-atria`, `canonico` |
-| [`beyond`](beyond/README.md) | `dr-slides`, `dr-marca`, `/dr-apresentacao` | `dr` (deck de exemplo e exploração), `beyond-brand` (tokens, fontes, logos) |
+| [`beyond`](beyond/README.md) | `dr-marca`, `dr-slides`, `dr-montagem`, `dr-entrega`, `/dr-parte`, `/dr-montar` | `dr` (agentes, exemplos e exploração), `beyond-brand` (tokens) |
 
 ## Instalação
 

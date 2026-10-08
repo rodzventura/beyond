@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DR · design system v1 (beyond-tokens 0.1.0)
+   DR · design system v1.1.0 (beyond-tokens 0.2.0)
    Combinação aprovada em 08/out/2026: Contornos (capa, apresentador, frase,
    vencedor, rodapé) + Editorial (gráfico, número em caixa, cards retos) +
    Festival (pastas). Títulos em Rethink Sans. Contorno 1,8px.
@@ -34,6 +34,11 @@
 [data-secao=receita]{--sf:var(--gr400);--sv:var(--gr300);--sc:var(--gr200);--sl:var(--gr100);--df:var(--gr200);--dt:var(--gr400)}
 [data-secao=pessoas]{--sf:var(--or400);--sv:var(--or300);--sc:var(--or200);--sl:var(--or100);--df:var(--or200);--dt:var(--or400)}
 [data-secao=premio]{--sf:var(--p900);--sv:var(--p600);--sc:var(--p400);--sl:var(--p300);--df:var(--p300);--dt:var(--pk300)}
+/* famílias genéricas: qualquer bloco, com qualquer nome, usa uma delas (a estrutura da edição é livre; a identidade não) */
+[data-secao=roxo]{--sf:var(--p900);--sv:var(--p600);--sc:var(--p400);--sl:var(--p300);--df:var(--p300);--dt:var(--p600)}
+[data-secao=verde]{--sf:var(--gr400);--sv:var(--gr300);--sc:var(--gr200);--sl:var(--gr100);--df:var(--gr200);--dt:var(--gr400)}
+[data-secao=laranja]{--sf:var(--or400);--sv:var(--or300);--sc:var(--or200);--sl:var(--or100);--df:var(--or200);--dt:var(--or400)}
+[data-secao=rosa]{--sf:var(--pk400);--sv:var(--pk300);--sc:var(--pk200);--sl:var(--pk100);--df:var(--pk100);--dt:var(--pk300)}
 
 /* ---------- slide ---------- */
 section.dr{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;font-family:var(--texto)}
@@ -44,6 +49,7 @@ section.dr{box-sizing:border-box}
 :where(section.dr) img{display:block;max-width:100%}
 section.dr .dr-notas{display:none}
 
+/* @componente seção (data-secao no <section>) · família de cor do slide. Genéricas: roxo | verde | laranja | rosa (para qualquer bloco; dê o nome no rodapé com data-rotulo). Nomeadas (equivalentes): institucional=roxo, receita=verde, pessoas=laranja, cerimonia=rosa, premio=roxo com destaque rosa, marca=capas e agenda. */
 /* @componente fundo · data-fundo no <section>: branco | grade | nevoa | lilas | lilas-grade | hachura | cor | clara | escuro */
 .dr-fundo{position:absolute;inset:0;pointer-events:none}
 [data-fundo=grade] .dr-fundo{background-image:linear-gradient(var(--n200) 1px,transparent 1px),linear-gradient(90deg,var(--n200) 1px,transparent 1px);background-size:96px 96px;background-position:-1px -1px}
@@ -63,7 +69,7 @@ section.dr .dr-notas{display:none}
 .dr-rodape{position:absolute;left:0;right:0;bottom:0;height:var(--rodape);display:flex;background:var(--n100);color:var(--tinta);border-top:var(--traco) solid #000;z-index:4}
 .dr-rodape span{display:flex;align-items:center;padding:0 32px;font:700 20px var(--texto);text-transform:uppercase;letter-spacing:.02em;border-right:var(--traco) solid #000;white-space:nowrap}
 .dr-rodape .sec{background:var(--sv);color:#000}
-[data-secao=institucional] .dr-rodape .sec,[data-secao=cerimonia] .dr-rodape .sec,[data-secao=premio] .dr-rodape .sec{color:#fff}
+[data-secao=institucional] .dr-rodape .sec,[data-secao=cerimonia] .dr-rodape .sec,[data-secao=premio] .dr-rodape .sec,[data-secao=roxo] .dr-rodape .sec,[data-secao=rosa] .dr-rodape .sec{color:#fff}
 [data-secao=marca] .dr-rodape .sec{background:var(--p300)}
 .dr-rodape .fim{margin-left:auto;border-right:0;border-left:var(--traco) solid #000;width:131px;justify-content:center;font-size:26px}
 
@@ -128,7 +134,7 @@ section.dr .dr-notas{display:none}
 .dr-pilulas{display:flex;gap:16px;flex-wrap:wrap}
 
 /* ---------- números ---------- */
-/* @componente dr-numero · número grande com unidades menores: <div class="dr-numero"><span class="dr-u">R$</span><span data-conta="5,6">5,6</span><span class="dr-u">mi</span></div>. Tamanho por --n (padrão 400px). */
+/* @componente dr-numero · número grande com unidades menores: <div class="dr-numero"><span class="dr-u">R$</span><span data-conta="4,0">4,0</span><span class="dr-u">mi</span></div>. Tamanho por --n (padrão 400px). */
 .dr-numero{display:flex;align-items:flex-start;justify-content:center;gap:.03em;font-weight:500;font-size:var(--n,400px);letter-spacing:-.06em;line-height:.8;white-space:nowrap}
 .dr-numero .dr-u{font-size:.3em;letter-spacing:-.02em}
 .dr-numero .dr-u:first-child{margin-top:.3em;margin-right:.08em}
@@ -184,7 +190,7 @@ section.dr .dr-notas{display:none}
 .dr-tabela td:first-child{font-weight:700}
 
 /* ---------- gráfico ---------- */
-/* @componente dr-grafico · painel reto com barras verticais. Cada barra: <div class="dr-barra" style="--v:92.4;--cor:var(--p400)"><b>27,4%</b><span>Absens</span></div> (--v = altura relativa à maior, 0–100) */
+/* @componente dr-grafico · painel reto com barras verticais. Cada barra: <div class="dr-barra" style="--v:83.3;--cor:var(--p400)"><b>25,0%</b><span>Beta</span></div> (--v = altura relativa à maior, 0–100) */
 .dr-grafico{position:relative;background:var(--n100);border:var(--traco) solid var(--tinta);box-shadow:36px 40px 0 rgba(26,7,67,.12);padding:28px 56px 24px;display:flex;flex-direction:column;gap:20px}
 .dr-grafico>small{font:600 20px var(--texto);text-align:center}
 .dr-barras{flex:1;min-height:0;display:flex;gap:22px}
@@ -193,9 +199,9 @@ section.dr .dr-notas{display:none}
 .dr-barra span{height:38px;text-align:center;font:700 19px/1.1 var(--texto)}
 
 /* ---------- imagem e pessoas ---------- */
-/* @componente dr-foto · imagem com contorno, recortada para preencher (object-fit). .contida = sem cortar · .sem-borda · .recorte = pessoa recortada apoiada na base */
+/* @componente dr-foto · imagem com contorno, recortada para preencher (object-fit). Enquadramento: style="--foco:50% 20%" no .dr-foto ou .dr-preenche (ponto da imagem que fica no centro). .contida = sem cortar · .sem-borda · .recorte = pessoa recortada apoiada na base */
 .dr-foto{position:relative;overflow:hidden;border:var(--traco) solid #000;background:var(--n200);min-height:0}
-.dr-foto img{width:100%;height:100%;object-fit:cover}
+.dr-foto img{width:100%;height:100%;object-fit:cover;object-position:var(--foco,center)}
 .dr-foto.contida{background:transparent;border:0}
 .dr-foto.contida img{object-fit:contain}
 .dr-foto.sem-borda{border:0}
@@ -208,7 +214,7 @@ section.dr .dr-notas{display:none}
 .dr-figura figcaption small{display:block;font:500 22px var(--texto);color:var(--n500);margin-top:4px}
 /* @componente dr-preenche · imagem que cobre todo o slide ou todo o lado */
 .dr-preenche{position:absolute;inset:0;z-index:0}
-.dr-preenche img{width:100%;height:100%;object-fit:cover}
+.dr-preenche img{width:100%;height:100%;object-fit:cover;object-position:var(--foco,center)}
 /* @componente dr-pedido · imagem que ainda falta: o design substitui. data-pedido="descrição" */
 .dr-pedido{display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:repeating-linear-gradient(-45deg,var(--n100) 0 14px,var(--n200) 14px 16px);border:var(--traco) dashed var(--n500);color:var(--n500);font:700 20px/1.3 var(--texto);text-transform:uppercase;letter-spacing:.03em;min-height:160px}
 

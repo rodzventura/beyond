@@ -22,4 +22,4 @@ Decisões de 07–08/out/2026, a partir do Figma `[Beyond | DR 2026] Guide` (Con
 Entrada com subida + desfoque (cascata de 90ms), títulos palavra a palavra, camadas concêntricas se expandindo, barras crescendo, números contando. O estado final é o CSS padrão; PDF e "sem animação" saem certos sem código extra.
 
 ## Logos
-Os SVGs em `claude-code/skills/dr-slides/assets/logos` são provisórios (vetores do Figma). Logos oficiais e os dos produtos (Legis, Absens, erudio, QSM) ainda serão enviados.
+Os SVGs em `claude-code/skills/dr-slides/assets/logos` são provisórios (vetores do Figma). Logos oficiais e os dos produtos ainda serão enviados.

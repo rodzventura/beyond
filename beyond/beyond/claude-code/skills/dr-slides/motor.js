@@ -5,6 +5,7 @@
 (function () {
   const ICONES = window.DR_ICONES || {};
   const IMAGENS = JSON.parse((document.getElementById('dr-imagens') || {}).textContent || '{}');
+  /* nomes padrão do rodapé; nas famílias genéricas (roxo, verde, laranja, rosa) o nome vem de data-rotulo */
   const ROTULOS = { marca: 'Difusão Recorrente', cerimonia: 'Cerimônia', institucional: 'Institucional', receita: 'Receita', pessoas: 'Pessoas e Cultura', premio: 'Beyond The Best' };
   const RODAPE = document.body.dataset.rodape || 'DR Beyond 2026';
   const COR = n => n.startsWith('var(') ? n : `var(--${n})`;

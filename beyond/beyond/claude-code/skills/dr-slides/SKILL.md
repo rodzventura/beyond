@@ -1,6 +1,6 @@
 ---
 name: "dr-slides"
-description: "Use esta skill para montar, editar ou gerar slides da Difusão Recorrente (DR), o evento trimestral da Beyond. Traz o formato do deck (.dr.html), o design system (classes dr-*), as composições de referência e a ferramenta dr.py (verificar, gerar, pendências)."
+description: "Use esta skill para montar, editar ou gerar slides da Difusão Recorrente (DR), o evento trimestral da Beyond. Traz o formato do deck (.dr.html), o design system (classes dr-*), as composições de referência e a ferramenta dr.py (verificar, gerar, montar, pendências)."
 ---
 
 # DR · slides
@@ -13,14 +13,35 @@ Leia junto: `COMPONENTES.md` (lista gerada de classes) e a skill `dr-marca` (rot
 
 ```bash
 DR=<pasta desta skill>/scripts/dr.py   # ex.: ~/beyond-brand-skills/beyond/beyond/claude-code/skills/dr-slides/scripts/dr.py
-python3 $DR verificar deck.dr.html          # regras do design system
+python3 $DR verificar deck.dr.html          # regras do design system + avisos de texto longo
 python3 $DR gerar deck.dr.html -o deck.html # HTML final (roda a verificação antes)
 python3 $DR pendencias deck.dr.html         # PENDENTE:, PARA O DESIGN:, imagens pedidas
+python3 $DR pacote parte.dr.html --versao 1 -o saida/   # apresentador: zip do fonte, pré-visualização, pendências (vai para o Drive)
+python3 $DR montar parte1.dr.html parte2.dr.html -o deck.dr.html --edicao "Outubro · 2026"   # designer: junta as partes
 ```
 
 Depois de gerar, **abra o HTML e rode a verificação visual**: tecla **V** (ou `DR.verificar()` no console). Ela acusa texto fora do container, fora da `dr-area`, fora do slide ou embaixo do rodapé. **Tudo tem de caber no seu container**: se acusar, reescreva mais curto ou recomponha; nunca diminua fonte fora da escala.
 
 Teclas do deck: ← → espaço/clique navegam · F tela cheia · G visão geral · N notas · R repete animação · V verifica.
+
+## Parte do apresentador (perfil "minha parte")
+
+O apresentador traz o material do bloco dele; você devolve **uma parte**, que o designer junta às outras. Siga a skill `dr-marca` (identidade fixa, estrutura livre, conversa inicial, roteiro).
+
+1. Faça a **conversa inicial** (`dr-marca/entrevista-inicial.md`): quem é a pessoa, qual sessão vai preencher e como traz o conteúdo.
+2. Pergunte de forma aberta o que a pessoa quer apresentar; leia o material e proponha a lista de slides. Espere o ok.
+3. Escreva `parte.dr.html` com o cabeçalho abaixo e as `<section class="dr">`. Marque com `data-agenda="Nome curto"` os 1 a 4 slides que devem aparecer na agenda do evento. Notas em todo slide.
+4. `verificar`, `gerar -o parte.html` (a pré-visualização dessa parte), tecla V no navegador, `pendencias`.
+5. Entregue pela skill `dr-entrega` (pasta do Drive, com versão): `dr.py pacote` gera o pacote da parte. As imagens ficam em `img/`, com caminho relativo no `src`.
+
+```html
+<!-- dr:parte bloco="Receita" apresentador="Nome Sobrenome" cargo="CRO" secao="verde" -->
+<section class="dr" data-secao="verde" data-rotulo="Receita" data-fundo="grade" data-agenda="Resultados do trimestre">
+  …
+</section>
+```
+
+`bloco` é o nome no rodapé e na agenda; `secao` é a família de cor (`roxo`, `verde`, `laranja`, `rosa`) e deve ser a mesma em todos os slides da parte, com `data-rotulo` igual ao `bloco` nas famílias genéricas. O apresentador não precisa escolher a cor: o designer ajusta na montagem.
 
 ## Formato
 
@@ -35,22 +56,25 @@ Teclas do deck: ← → espaço/clique navegam · F tela cheia · G visão geral
 </section>
 ```
 
-- `data-secao`: `marca` · `cerimonia` · `institucional` · `receita` · `pessoas` · `premio`. Define a cor do slide (pílula, destaque, rodapé, sombras).
+- `data-secao`: família de cor do bloco: `roxo` · `verde` · `laranja` · `rosa` (genéricas, para qualquer bloco; o nome vai em `data-rotulo`). Equivalentes nomeados: `institucional`=roxo, `receita`=verde, `pessoas`=laranja, `cerimonia`=rosa; `marca` (capa e agenda) e `premio` (roxo com destaque rosa). Define pílula, destaque, rodapé e sombras.
 - `data-fundo`: `branco` · `grade` · `nevoa` · `lilas` · `lilas-grade` · `hachura` · `cor` · `clara` · `escuro`.
-- Rodapé: o motor gera sozinho (`DR Beyond 2026 | SEÇÃO | ›`). `data-rotulo` troca o nome da seção; `data-rodape="nenhum"` tira (capa, aberturas de categoria, slides de imagem cheia).
-- Imagens: `<img src="img/arquivo.jpg" alt="…">`, caminho relativo ao `.dr.html`. Imagem que ainda não existe: `<div data-pedido="Foto do time no Porto Digital"></div>`.
-- Animação: `data-a="sobe"` · `"surge"` · `"escala"` · `"palavras"` (título palavra a palavra). Números com `data-conta="5,6"` contam até o valor.
+- Rodapé: o motor gera sozinho (`DR Beyond 2026 | BLOCO | ›`). `data-rotulo` dá o nome do bloco (obrigatório nas famílias genéricas); `data-rodape="nenhum"` tira (capa, aberturas, slides de imagem cheia).
+- Imagens: `<img src="img/arquivo.jpg" alt="…">`, caminho relativo ao `.dr.html`. Imagem que ainda não existe: `<div data-pedido="Foto do time no evento"></div>`.
+- Animação: `data-a="sobe"` · `"surge"` · `"escala"` · `"palavras"` (título palavra a palavra). Números com `data-conta="4,0"` contam até o valor.
 - Notas: `<aside class="dr-notas">` em todo slide.
 
 ## Regras (o `dr.py verificar` reprova)
 
 - Só classes `dr-*` existentes e os modificadores documentados (`g`, `frase`, `m`, `p`, `centro`, `meio`, `coluna`, `base`, `esticar`, `cor`, `viva`, `cheia`, `sem-sombra`, `escura`, `inversa`, `numerada`, `contida`, `sem-borda`, `recorte`).
 - Nada de `<style>`, `<script>`, `font-family`, cor em hex/rgb, imagem externa.
-- `style` só aceita **tokens** (`--cor:var(--gr300)`, `--fundo:var(--or300)`, `--v:92.4`, `--n:300px`, `--div:58%`) e propriedades de **layout** (width, max-width, height, flex, gap, align-self, text-align…).
+- `style` só aceita **tokens** (`--cor:var(--gr300)`, `--fundo:var(--or300)`, `--v:83.3`, `--n:300px`, `--div:58%`, `--foco:50% 20%` para enquadrar foto) e propriedades de **layout** (width, max-width, height, flex, gap, align-self, text-align…).
+- Texto acima dos limites gera **aviso** (títulos ~70 caracteres, `g` 28, cards 90, itens de lista 70, pílulas 40): encurte em vez de ignorar.
 - Sem "lorem ipsum". O que falta vira `PENDENTE:` (dado) ou `PARA O DESIGN:` (visual), nas notas ou no texto.
 - Fontes: só Rethink Sans (tudo) e Sofia Sans Extra Condensed (só nos números do `dr-item`). Contorno 1,8px. Títulos em Rethink Sans 600.
 
 ## Composições de referência (não são limites)
+
+**Atenção:** o exemplo é o DR de julho/2026 e serve só para ver *como compor*. Os assuntos dele (ofensores, programas e parcerias daquele semestre…) não são estrutura de edição nenhuma: não os proponha nem os pergunte ao apresentador. O conteúdo e a estrutura de cada deck vêm do material dos apresentadores e da ordem escolhida pelo designer (veja `dr-marca`).
 
 O deck `~/beyond-brand-skills/beyond/beyond/dr/exemplos/dr-07-2026/deck.dr.html` é o DR de julho inteiro refeito. Use os slides dele como ponto de partida e crie composições novas quando o conteúdo pedir, sempre com as mesmas peças.
 

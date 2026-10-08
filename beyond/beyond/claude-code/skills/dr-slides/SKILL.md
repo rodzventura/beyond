@@ -12,7 +12,7 @@ Leia junto: `COMPONENTES.md` (lista gerada de classes) e a skill `dr-marca` (rot
 ## Fluxo
 
 ```bash
-DR=~/beyond-brand-skills/beyond/beyond/claude-code/skills/dr-slides/scripts/dr.py
+DR=<pasta desta skill>/scripts/dr.py   # ex.: ~/beyond-brand-skills/beyond/beyond/claude-code/skills/dr-slides/scripts/dr.py
 python3 $DR verificar deck.dr.html          # regras do design system
 python3 $DR gerar deck.dr.html -o deck.html # HTML final (roda a verificação antes)
 python3 $DR pendencias deck.dr.html         # PENDENTE:, PARA O DESIGN:, imagens pedidas

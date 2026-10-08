@@ -4,10 +4,11 @@ Marca Beyond (beyond co.) e o agente de apresentação da **Difusão Recorrente 
 
 ```
 beyond/beyond/
-  beyond-brand/        tokens da marca (beyond-tokens.json), fontes woff2 (OFL), logos provisórios
+  beyond-brand/        tokens da marca (beyond-tokens.json)
   claude-code/         tudo o que o Claude Code carrega
     skills/
-      dr-slides/       design system (design-system.css), motor.js, template.html, scripts/dr.py, COMPONENTES.md
+      dr-slides/       autocontida: design system (design-system.css), motor.js, template.html, scripts/dr.py, COMPONENTES.md,
+                       assets/ (fontes woff2 OFL, logos provisórios, selo DR26, ícones pixel)
       dr-marca/        roteiro, escrita, números, checklist + referencia-visual.md
     commands/          /dr-apresentacao (opus)
   dr/                  projeto: a DR

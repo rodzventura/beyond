@@ -2,7 +2,7 @@
 """Gera exploracao/direcoes.html (autocontido) a partir de direcoes.fonte.html.
 
 Marcadores na fonte:
-  /*DR:FONTES*/   -> @font-face das woff2 de beyond-brand/assets/fontes (base64)
+  /*DR:FONTES*/   -> @font-face das woff2 de claude-code/skills/dr-slides/assets/fontes (base64)
   /*DR:ICONES*/{} -> JSON {nome: path-d} dos ícones pixel (dr-slides/assets/icones/_icones.json)
   {{SVG:caminho}} -> conteúdo do SVG (caminho relativo a beyond/)
   {{IMG:caminho}} -> data URI WebP (caminho relativo a beyond/)
@@ -11,7 +11,7 @@ import base64, io, json, os, re, sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 BEYOND = os.path.abspath(os.path.join(AQUI, '..', '..'))  # beyond/beyond (raiz da marca)
-FONTES = os.path.join(BEYOND, 'beyond-brand', 'assets', 'fontes')
+FONTES = os.path.join(BEYOND, 'claude-code', 'skills', 'dr-slides', 'assets', 'fontes')
 
 PESOS = {'regular': 400, 'italic': 400, 'medium': 500, 'semibold': 600, 'bold': 700, 'extrabold': 800, 'black': 900}
 FAMILIAS = {'rethinksans': 'Rethink Sans', 'sofiasansextracondensed': 'Sofia Sans Extra Condensed'}

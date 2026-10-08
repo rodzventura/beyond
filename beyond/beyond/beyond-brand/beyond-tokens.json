@@ -19,8 +19,8 @@
   "tipografia": {
     "_nota": "Somente estas duas famílias. Nenhuma outra fonte entra em material da Beyond/DR.",
     "familias": {
-      "texto": { "nome": "Rethink Sans", "pesos": [400, 500, 600, 700, 800], "licenca": "OFL", "arquivos": "assets/fontes/rethinksans-*.woff2" },
-      "display": { "nome": "Sofia Sans Extra Condensed", "pesos": [600, 700, 800, 900], "licenca": "OFL", "arquivos": "assets/fontes/sofiasansextracondensed-*.woff2", "uso": "títulos de impacto em caixa alta (capa, espera, aberturas)" }
+      "texto": { "nome": "Rethink Sans", "pesos": [400, 500, 600, 700, 800], "licenca": "OFL", "arquivos": "../claude-code/skills/dr-slides/assets/fontes/rethinksans-*.woff2" },
+      "display": { "nome": "Sofia Sans Extra Condensed", "pesos": [600, 700, 800, 900], "licenca": "OFL", "arquivos": "../claude-code/skills/dr-slides/assets/fontes/sofiasansextracondensed-*.woff2", "uso": "títulos de impacto em caixa alta (capa, espera, aberturas)" }
     },
     "escala": null
   },
@@ -33,8 +33,8 @@
     "padroes": ["estrela", "pincado", "circulo", "octogono"]
   },
   "logotipo": {
-    "_nota": "Logos oficiais ainda serão enviados. Os SVGs em assets/logos são provisórios, extraídos do Figma.",
-    "wordmark": "assets/logos/beyond-co.svg",
-    "aba_be": "assets/logos/beyond-be-aba.svg"
+    "_nota": "Logos oficiais ainda serão enviados. Os SVGs em dr-slides/assets/logos são provisórios, extraídos do Figma.",
+    "wordmark": "../claude-code/skills/dr-slides/assets/logos/beyond-co.svg",
+    "aba_be": "../claude-code/skills/dr-slides/assets/logos/beyond-be-aba.svg"
   }
 }

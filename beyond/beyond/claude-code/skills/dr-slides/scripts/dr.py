@@ -22,7 +22,7 @@ from html.parser import HTMLParser
 
 SLIDES = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 MARCA = os.path.abspath(os.path.join(SLIDES, '..', '..', '..'))  # beyond/beyond (raiz da marca)
-FONTES = os.path.join(MARCA, 'beyond-brand', 'assets', 'fontes')
+FONTES = os.path.join(SLIDES, 'assets', 'fontes')  # a skill é autocontida: fontes e logos moram em assets/
 CSS = os.path.join(SLIDES, 'design-system.css')
 PESOS = {'regular': 400, 'italic': 400, 'medium': 500, 'semibold': 600, 'bold': 700, 'extrabold': 800, 'black': 900}
 FAMILIAS = {'rethinksans': 'Rethink Sans', 'sofiasansextracondensed': 'Sofia Sans Extra Condensed'}
@@ -160,7 +160,10 @@ def fontes():
 
 
 def webp(caminho, maximo=1920):
-    from PIL import Image, ImageOps
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        sys.exit('Falta a biblioteca Pillow (converte as imagens para WebP). Instale com: pip install pillow')
     im = ImageOps.exif_transpose(Image.open(caminho))
     if im.mode not in ('RGB', 'RGBA'):
         im = im.convert('RGBA')
@@ -171,7 +174,8 @@ def webp(caminho, maximo=1920):
 
 
 def svg(rel):
-    return re.sub(r'<!--.*?-->', '', open(os.path.join(MARCA, rel), encoding='utf-8').read())
+    base = SLIDES if os.path.exists(os.path.join(SLIDES, rel)) else MARCA  # rel é relativo à skill (ou, nas páginas de exploração, à raiz da marca)
+    return re.sub(r'<!--.*?-->', '', open(os.path.join(base, rel), encoding='utf-8').read())
 
 
 def gerar(caminho, saida):
@@ -203,9 +207,9 @@ def gerar(caminho, saida):
         '/*DR:FONTES*/': fontes(),
         '/*DR:CSS*/': open(CSS, encoding='utf-8').read(),
         '/*DR:SLIDES*/': slides,
-        '/*DR:SELO*/': svg('claude-code/skills/dr-slides/assets/selo-dr26.svg'),
-        '/*DR:LOGO*/': svg('beyond-brand/assets/logos/beyond-co.svg'),
-        '/*DR:ABA*/': svg('beyond-brand/assets/logos/beyond-be-aba.svg'),
+        '/*DR:SELO*/': svg('assets/selo-dr26.svg'),
+        '/*DR:LOGO*/': svg('assets/logos/beyond-co.svg'),
+        '/*DR:ABA*/': svg('assets/logos/beyond-be-aba.svg'),
         '/*DR:IMAGENS*/': json.dumps(imagens),
         '/*DR:MOTOR*/': 'window.DR_ICONES=' + icones + ';\n' + open(os.path.join(SLIDES, 'motor.js'), encoding='utf-8').read(),
     }

@@ -61,7 +61,7 @@ snippet.
 
 `index.html` é a fonte da verdade. Edite e:
 
-    cd ~/beyond-brand-skills/aurora/ascii-studio
+    cd ~/beyond-brand-skills/beyond/aurora/ascii-studio
     env -u VERCEL_TOKEN vercel --prod --yes --scope aurora-beyond
 
 Duas armadilhas que já custaram tempo:

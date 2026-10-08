@@ -79,7 +79,7 @@ Este repositório é a fonte da verdade; `~/.claude/skills/` aponta pra cá via 
 
 ```bash
 git clone git@github.com:rodzventura/beyond-brand-skills.git ~/beyond-brand-skills
-A=~/beyond-brand-skills/aurora/claude-code
+A=~/beyond-brand-skills/beyond/aurora/claude-code
 mkdir -p ~/.claude/skills ~/.claude/agents ~/.claude/commands
 for s in aurora-brand aurora-verbal aurora-open-questions aurora-web; do
   ln -sfn $A/skills/$s ~/.claude/skills/$s

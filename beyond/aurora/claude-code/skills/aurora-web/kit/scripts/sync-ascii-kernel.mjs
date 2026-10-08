@@ -1,7 +1,7 @@
 // Extrai do aurora. ASCII Studio o núcleo de cálculo e os geradores e grava
 // src/texture/studio.generated.js. O Studio é a fonte da verdade da textura; este arquivo
 // só existe para a LP não depender dele no build.
-// Uso: AURORA_STUDIO=/caminho/index.html npm run textura:sync  (padrão: ~/beyond-brand-skills/aurora/ascii-studio)
+// Uso: AURORA_STUDIO=/caminho/index.html npm run textura:sync  (padrão: ~/beyond-brand-skills/beyond/aurora/ascii-studio)
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const src = process.env.AURORA_STUDIO ?? path.join(os.homedir(), "beyond-brand-skills/aurora/ascii-studio/index.html");
+const src = process.env.AURORA_STUDIO ?? path.join(os.homedir(), "beyond-brand-skills/beyond/aurora/ascii-studio/index.html");
 if (!existsSync(src)) {
   console.error(`Não encontrei ${src}. Defina AURORA_STUDIO.`);
   process.exit(1);

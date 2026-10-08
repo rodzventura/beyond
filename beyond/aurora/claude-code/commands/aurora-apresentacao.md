@@ -14,7 +14,7 @@ Carregue as duas skills — elas são a regra, não sugestão:
   capítulo, escala de slide, laranja no slide, três saídas, movimento do HTML).
 - `aurora-verbal` — todo o texto dos slides e das notas do apresentador.
 
-O modelo de referência é `~/beyond-brand-skills/aurora/modelos/deck-atria/`: um layout em
+O modelo de referência é `~/beyond-brand-skills/beyond/aurora/modelos/deck-atria/`: um layout em
 `gerar.js` que produz as três saídas. Parta dele — copie a pasta para o trabalho e troque o
 conteúdo — em vez de reescrever o gerador.
 

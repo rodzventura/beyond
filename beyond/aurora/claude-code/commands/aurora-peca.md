@@ -13,7 +13,7 @@ Carregue as duas skills — elas são a regra, não sugestão:
 - `aurora-brand` — grid, tipografia, cor, logotipo, cards, textura.
 - `aurora-verbal` — todo o texto da peça: headline, body, CTA.
 
-A fonte canônica é `~/beyond-brand-skills/aurora/canonico/aurora-identidade-visual.pdf`.
+A fonte canônica é `~/beyond-brand-skills/beyond/aurora/canonico/aurora-identidade-visual.pdf`.
 Consulte-a quando a skill não cobrir o caso. A única exceção à precedência do canônico é
 a hachura, registrada em `aurora-open-questions`.
 

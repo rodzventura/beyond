@@ -8,7 +8,7 @@ import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const brandDir =
-  process.env.AURORA_BRAND_DIR ?? path.join(os.homedir(), "beyond-brand-skills/aurora/claude-code/skills/aurora-brand");
+  process.env.AURORA_BRAND_DIR ?? path.join(os.homedir(), "beyond-brand-skills/beyond/aurora/claude-code/skills/aurora-brand");
 const src = path.join(brandDir, "aurora-tokens.json");
 
 if (!existsSync(src)) {

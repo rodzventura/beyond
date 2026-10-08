@@ -3,3 +3,10 @@
 # Saída de peças geradas em sessões de teste — não é fonte da marca.
 # Se um dia peças reais precisarem ser versionadas, remover esta linha.
 pecas/
+
+# DR: fotos e HTML gerado (contêm imagens de pessoas)
+beyond/beyond/dr/exploracao/img/
+beyond/beyond/dr/exploracao/direcoes.html
+beyond/beyond/dr/exemplos/*/img/
+beyond/beyond/dr/exemplos/*.html
+beyond/beyond/dr/exemplos/*.zip

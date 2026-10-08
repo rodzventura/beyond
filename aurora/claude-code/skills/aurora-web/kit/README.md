@@ -7,8 +7,8 @@ Tailwind 3 (inclusive o app Lovable). As regras de uso estão em `../SKILL.md`.
 `atualizar.sh`: não editar os arquivos aqui. Mudou algo na LP? Rode o script de novo.
 
 ```bash
-aurora/aurora-web/kit/atualizar.sh                 # a partir de ~/aurora-lp
-AURORA_LP=/outro/caminho aurora/aurora-web/kit/atualizar.sh
+aurora/claude-code/skills/aurora-web/kit/atualizar.sh                 # a partir de ~/aurora-lp
+AURORA_LP=/outro/caminho aurora/claude-code/skills/aurora-web/kit/atualizar.sh
 ```
 
 Os tokens (`src/design/aurora-tokens.json`) vêm sempre de `../../aurora-brand/`, não da LP.

@@ -1,7 +1,7 @@
 /* eslint-disable */
 // @ts-nocheck
 // GERADO por scripts/sync-ascii-kernel.mjs a partir do aurora. ASCII Studio
-// (index.html sha256:95201c135d43). Não editar — mude o Studio e rode `npm run textura:sync`.
+// (index.html sha256:58859b85261f). Não editar — mude o Studio e rode `npm run textura:sync`.
 
 const TAU = 6.283185307179586;
 
@@ -153,7 +153,9 @@ function ditherPass(val, cols, rows, levels, mode){
   }
 }
 
-function quantize(val, idx, col, cols, rows, levels, invert, colorMode, accentAt){
+function quantize(val, idx, col, cols, rows, levels, invert, colorMode, accentAt, raw){
+  // raw (opcional): o campo antes do dither. Em escala de 1 bit toda marca
+  // fica no topo, entao a cor tem de sair do valor original, nao do nivel
   const n = cols * rows, last = levels - 1;
   for (let i = 0; i < n; i++){
     let v = val[i];
@@ -162,10 +164,27 @@ function quantize(val, idx, col, cols, rows, levels, invert, colorMode, accentAt
     let k = Math.round(v * last);
     if (k < 0) k = 0; else if (k > last) k = last;
     idx[i] = k;
+    let q = k / last;
+    if (raw){ q = raw[i]; if (q < 0) q = 0; else if (q > 1) q = 1; if (invert) q = 1 - q; }
     if (colorMode === 'mono')      col[i] = 0;
-    else if (colorMode === 'duo')  col[i] = (k / last) < 0.5 ? 1 : 0;
-    else                            col[i] = (k / last) >= accentAt ? 2 : ((k / last) < 0.34 ? 1 : 0);
+    else if (colorMode === 'duo')  col[i] = q < 0.5 ? 1 : 0;
+    else                            col[i] = q >= accentAt ? 2 : (q < 0.34 ? 1 : 0);
   }
+}
+
+// Mascara de respiro: abre espaco para texto sem cortar reto. Devolve 0..1
+// (1 = textura inteira). M = {forma, tam, suave, irreg}; n4 da a borda irregular.
+function respiro(u, v, ar, M, n4){
+  if (!M || M.forma === 'nenhuma') return 1;
+  const sv = Math.max(0.005, M.suave), j = M.irreg * 0.18 * n4(u * 6 * ar, v * 6, 0.37, 0.71);
+  const ss = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  if (M.forma === 'centro' || M.forma === 'bordas'){
+    const e = Math.hypot((u - 0.5) / (0.5 * M.tam), (v - 0.5) / (0.5 * M.tam)) + j * 2;
+    const fora = ss(1 - sv * 2, 1 + sv * 2, e);
+    return M.forma === 'centro' ? fora : 1 - fora;
+  }
+  const x = M.forma === 'esquerda' ? u : M.forma === 'direita' ? 1 - u : 1 - v;
+  return 1 - ss(M.tam - sv, M.tam + sv, x + j);
 }
 
 /* ====================== GERADORES ====================== */
@@ -197,23 +216,6 @@ const GENS = [
   }
 },
 {
-  id:'campo.ondas', fam:'campo', label:'Ondas',
-  controls:[
-    {k:'fx',   l:'Frequência X', t:'range', min:0, max:24, step:0.5, d:5},
-    {k:'fy',   l:'Frequência Y', t:'range', min:0, max:24, step:0.5, d:3},
-    {k:'harm', l:'Harmônico',    t:'range', min:1, max:5,  step:1,   d:2},
-    {k:'cyc',  l:'Ciclos/volta', t:'range', min:0, max:4,  step:1,   d:1},
-    {k:'cont', l:'Contraste',    t:'range', min:-1,max:1,  step:0.02,d:0.3}
-  ],
-  make(P){
-    return function(u, v, t, ar){
-      const a = Math.sin(TAU * (u * P.fx * ar + v * P.fy + P.cyc * t));
-      const b = Math.sin(TAU * (u * P.fx * P.harm * 0.37 - v * P.fy * 0.61 - P.cyc * t));
-      return curve((a * 0.6 + b * 0.4) * 0.5 + 0.5, P.cont);
-    };
-  }
-},
-{
   id:'campo.fluxo', fam:'campo', label:'Campo de fluxo',
   controls:[
     {k:'scale', l:'Escala',    t:'range', min:0.5, max:10, step:0.1, d:2.6},
@@ -233,29 +235,6 @@ const GENS = [
         acc += n4(x * P.scale * ar * 1.7, y * P.scale * 1.7, cz, cw);
       }
       return curve(acc / P.steps * 1.1 + 0.5, P.cont);
-    };
-  }
-},
-{
-  id:'campo.interferencia', fam:'campo', label:'Interferência',
-  controls:[
-    {k:'srcs', l:'Fontes',     t:'range', min:2,  max:9,  step:1,   d:4},
-    {k:'freq', l:'Frequência', t:'range', min:2,  max:40, step:0.5, d:14},
-    {k:'decay',l:'Queda',      t:'range', min:0,  max:3,  step:0.05,d:0.8},
-    {k:'cyc',  l:'Ciclos/volta',t:'range',min:0,  max:4,  step:1,   d:1},
-    {k:'cont', l:'Contraste',  t:'range', min:-1, max:1,  step:0.02,d:0.2}
-  ],
-  make(P, seed){
-    const r = mulberry32(seed), pts = [];
-    for (let i = 0; i < 9; i++) pts.push([r(), r(), r()]);
-    return function(u, v, t, ar){
-      let s = 0;
-      for (let i = 0; i < P.srcs; i++){
-        const dx = (u - pts[i][0]) * ar, dy = v - pts[i][1];
-        const d = Math.sqrt(dx * dx + dy * dy);
-        s += Math.sin(TAU * (d * P.freq - P.cyc * t + pts[i][2])) * Math.exp(-d * P.decay);
-      }
-      return curve(s / P.srcs * 0.9 + 0.5, P.cont);
     };
   }
 },
@@ -281,106 +260,112 @@ const GENS = [
 },
 
 {
-  id:'geo.listras', fam:'geo', label:'Listras',
+  id:'jornada.sonar', fam:'jornada', fase:'discovery', label:'Sonar', varia:0,
+  look:{rampCustom:' ×', dither:'bayer4', marca:'escala', charPx:16},
   controls:[
-    {k:'freq', l:'Frequência', t:'range', min:1, max:60, step:1,   d:14},
-    {k:'ang',  l:'Ângulo',     t:'range', min:0, max:180,step:1,   d:0},
-    {k:'duty', l:'Espessura',  t:'range', min:0.05,max:0.95,step:0.01,d:0.5},
-    {k:'soft', l:'Suavidade',  t:'range', min:0, max:1,  step:0.02,d:0.35}
+    {k:'forma',  l:'Forma',        t:'select', opts:[['circulo','Círculo'],['quadrado','Quadrado'],['losango','Losango']], d:'quadrado'},
+    {k:'freq',   l:'Anéis',        t:'range', min:1,   max:16,  step:0.5,  d:5},
+    {k:'larg',   l:'Espessura',    t:'range', min:0.05,max:0.9, step:0.01, d:0.42},
+    {k:'suave',  l:'Suavidade',    t:'range', min:0,   max:0.5, step:0.01, d:0.18},
+    {k:'aten',   l:'Alcance',      t:'range', min:0,   max:1,   step:0.01, d:0.35},
+    {k:'voltas', l:'Ondas/volta',  t:'range', min:1,   max:4,   step:1,    d:1},
+    {k:'cx',     l:'Origem X',     t:'range', min:0,   max:1,   step:0.01, d:0.5},
+    {k:'cy',     l:'Origem Y',     t:'range', min:0,   max:1,   step:0.01, d:0.5},
+    {k:'rot',    l:'Rotação',      t:'range', min:0,   max:90,  step:1,    d:0}
   ],
   make(P){
+    const a = P.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    const ss = (e0, e1, x) => { const k = Math.max(0, Math.min(1, (x - e0) / Math.max(1e-6, e1 - e0))); return k * k * (3 - 2 * k); };
     return function(u, v, t, ar){
-      const a = P.ang * Math.PI / 180;
-      const s = (u * ar * Math.cos(a) + v * Math.sin(a)) * P.freq;
-      const f = s - Math.floor(s);
-      const d = Math.abs(f - P.duty);
-      if (P.soft <= 0.001) return f < P.duty ? 1 : 0;
-      return Math.max(0, Math.min(1, 1 - d / P.soft));
+      const dx = (u - P.cx) * ar, dy = v - P.cy;
+      const x = dx * ca + dy * sa, y = -dx * sa + dy * ca;
+      const d = P.forma === 'quadrado' ? Math.max(Math.abs(x), Math.abs(y))
+              : P.forma === 'losango' ? (Math.abs(x) + Math.abs(y)) * 0.7071
+              : Math.hypot(x, y);
+      // anel viajando para fora; a faixa clara ocupa `larg` do periodo
+      const ph = d * P.freq - t * P.voltas;
+      const c = 0.5 + 0.5 * Math.cos(TAU * ph);
+      const band = ss(1 - P.larg - P.suave, 1 - P.larg + P.suave, c);
+      const fade = 1 - P.aten * Math.min(1, d / 0.9);
+      // o nucleo pulsa no topo da escala: e o unico pico (o sinal)
+      const nucleo = Math.exp(-Math.pow(d * P.freq / 0.18, 2)) * (0.5 + 0.5 * Math.cos(TAU * t * P.voltas));
+      return Math.max(0, Math.min(1, Math.max(band * fade * 0.86, nucleo)));
     };
   }
 },
 {
-  id:'geo.xadrez', fam:'geo', label:'Xadrez',
+  id:'jornada.fusao', fam:'jornada', fase:'build', label:'Fusão', varia:0,
+  look:{rampCustom:' •', dither:'none', marca:'tamanho', htMax:2.4, charPx:12},
   controls:[
-    {k:'nx',  l:'Colunas',  t:'range', min:1, max:40, step:1,   d:8},
-    {k:'ny',  l:'Linhas',   t:'range', min:1, max:40, step:1,   d:10},
-    {k:'bias',l:'Peso',     t:'range', min:0, max:1,  step:0.02,d:0.5},
-    {k:'soft',l:'Suavidade',t:'range', min:0, max:1,  step:0.02,d:0}
+    {k:'bolhas', l:'Partes',       t:'range', min:2,   max:7,   step:1,    d:4},
+    {k:'raio',   l:'Tamanho',      t:'range', min:0.05,max:0.4, step:0.005,d:0.1},
+    {k:'dist',   l:'Afastamento',  t:'range', min:0,   max:0.8, step:0.01, d:0.32},
+    {k:'halo',   l:'Halo',         t:'range', min:0.05,max:1.5, step:0.01, d:0.6},
+    {k:'giro',   l:'Giro/volta',   t:'range', min:0,   max:2,   step:1,    d:0},
+    {k:'cx',     l:'Origem X',     t:'range', min:0,   max:1,   step:0.01, d:0.5},
+    {k:'cy',     l:'Origem Y',     t:'range', min:0,   max:1,   step:0.01, d:0.5},
+    {k:'rot',    l:'Rotação',      t:'range', min:0,   max:360, step:1,    d:0}
   ],
-  make(P){
-    return function(u, v){
-      const gx = Math.floor(u * P.nx), gy = Math.floor(v * P.ny);
-      const on = ((gx + gy) & 1) === 0 ? 1 : 0;
-      if (P.soft <= 0.001) return on ? P.bias + 0.5 * (1 - P.bias) : P.bias * 0.5;
-      const fx = u * P.nx - gx, fy = v * P.ny - gy;
-      const e = Math.min(fx, 1 - fx, fy, 1 - fy) / Math.max(P.soft * 0.5, 0.01);
-      const m = Math.max(0, Math.min(1, e));
-      return on ? 0.5 + 0.5 * m : 0.5 - 0.5 * m;
-    };
-  }
-},
-{
-  id:'geo.halftone', fam:'geo', label:'Halftone',
-  controls:[
-    {k:'freq', l:'Frequência', t:'range', min:2, max:50, step:1,   d:16},
-    {k:'ang',  l:'Ângulo',     t:'range', min:0, max:180,step:1,   d:45},
-    {k:'grad', l:'Gradiente',  t:'range', min:0, max:1,  step:0.02,d:0.7},
-    {k:'gang', l:'Eixo',       t:'range', min:0, max:360,step:1,   d:90}
-  ],
-  make(P){
+  make(P, seed){
+    const r = mulberry32(seed ^ 0x2F6B), B = [];
+    for (let i = 0; i < 7; i++) B.push({ang: r() * TAU, ex: 0.75 + r() * 0.5, rr: 0.7 + r() * 0.6, ph: r()});
+    const n = Math.max(2, Math.round(P.bolhas));
+    const ss = (e0, e1, x) => { const k = Math.max(0, Math.min(1, (x - e0) / Math.max(1e-6, e1 - e0))); return k * k * (3 - 2 * k); };
     return function(u, v, t, ar){
-      const a = P.ang * Math.PI / 180;
-      const x = (u * ar * Math.cos(a) - v * Math.sin(a)) * P.freq;
-      const y = (u * ar * Math.sin(a) + v * Math.cos(a)) * P.freq;
-      const fx = x - Math.floor(x) - 0.5, fy = y - Math.floor(y) - 0.5;
-      const d = Math.sqrt(fx * fx + fy * fy) * 2;
-      const ga = P.gang * Math.PI / 180;
-      const g = (u - 0.5) * Math.cos(ga) + (v - 0.5) * Math.sin(ga) + 0.5;
-      const target = 1 - (g * P.grad + (1 - P.grad) * 0.5);
-      return Math.max(0, Math.min(1, 1 - (d - target) * 3));
+      // as partes se afastam e voltam a se juntar a cada volta: juntas em t=0
+      const abre = 0.5 - 0.5 * Math.cos(TAU * t);
+      const base = P.rot * Math.PI / 180 + TAU * t * P.giro;
+      let F = 0, f1 = 0, f2 = 0;
+      for (let i = 0; i < n; i++){
+        const b = B[i];
+        const ang = base + (i / n) * TAU + b.ang * 0.25;
+        const R = P.dist * b.ex * (0.15 + 0.85 * abre);
+        const bx = P.cx + Math.cos(ang) * R / ar, by = P.cy + Math.sin(ang) * R;
+        const d2 = Math.pow((u - bx) * ar, 2) + Math.pow(v - by, 2);
+        const fi = Math.pow(P.raio * b.rr, 2) / Math.max(1e-6, d2);
+        F += fi;
+        if (fi > f1){ f2 = f1; f1 = fi; } else if (fi > f2) f2 = fi;
+      }
+      // F = 1 e a borda; o halo e o degrade de fora. O pico (sinal) fica onde duas
+      // partes se sobrepoem, e so em ~1 de 6 celulas: ponto de juncao, nao mancha
+      const corpo = ss(1 - P.halo, 1, F) * 0.84;
+      let hs = Math.imul(Math.floor(u * 997), 374761393) ^ Math.imul(Math.floor(v * 991), 668265263) ^ seed;
+      hs = Math.imul(hs ^ (hs >>> 13), 1274126177);
+      const raro = ((hs ^ (hs >>> 16)) >>> 0) / 4294967296 < 0.16 ? 1 : 0;
+      const juncao = ss(0.9, 1.4, f2) * raro * 0.16;
+      return Math.max(0, Math.min(1, corpo + juncao));
     };
   }
 },
 {
-  id:'geo.moire', fam:'geo', label:'Moiré',
+  id:'jornada.vortice', fam:'jornada', fase:'scale', label:'Vórtice', varia:0,
+  look:{rampCustom:' #', dither:'bayer8', marca:'escala'},
   controls:[
-    {k:'freq', l:'Frequência', t:'range', min:2, max:60, step:1,   d:22},
-    {k:'a1',   l:'Ângulo A',   t:'range', min:0, max:180,step:1,   d:0},
-    {k:'a2',   l:'Ângulo B',   t:'range', min:0, max:180,step:1,   d:7},
-    {k:'ratio',l:'Razão',      t:'range', min:0.8,max:1.25,step:0.005,d:1},
-    {k:'cyc',  l:'Ciclos/volta',t:'range',min:0, max:4,  step:1,   d:1}
+    {k:'bracos', l:'Braços',       t:'range', min:1,   max:10,  step:1,    d:4},
+    {k:'torcao', l:'Torção',       t:'range', min:0.2, max:2.5, step:0.05, d:1.1},
+    {k:'densid', l:'Voltas da espiral', t:'range', min:0.05, max:1, step:0.01, d:0.32},
+    {k:'abert',  l:'Abertura',     t:'range', min:0,   max:0.8, step:0.01, d:0.32},
+    {k:'sentido',l:'Sentido',      t:'select', opts:[['1','Horário'],['-1','Anti-horário']], d:'1'},
+    {k:'voltas', l:'Giros/volta',  t:'range', min:1,   max:4,   step:1,    d:1},
+    {k:'cx',     l:'Origem X',     t:'range', min:0,   max:1,   step:0.01, d:0.5},
+    {k:'cy',     l:'Origem Y',     t:'range', min:0,   max:1,   step:0.01, d:0.5}
   ],
   make(P){
+    const ss = (e0, e1, x) => { const k = Math.max(0, Math.min(1, (x - e0) / Math.max(1e-6, e1 - e0))); return k * k * (3 - 2 * k); };
     return function(u, v, t, ar){
-      const r1 = P.a1 * Math.PI / 180, r2 = P.a2 * Math.PI / 180;
-      const s1 = Math.sin(TAU * ((u * ar * Math.cos(r1) + v * Math.sin(r1)) * P.freq + P.cyc * t));
-      const s2 = Math.sin(TAU * ((u * ar * Math.cos(r2) + v * Math.sin(r2)) * P.freq * P.ratio - P.cyc * t));
-      return Math.max(0, Math.min(1, (s1 * s2) * 0.5 + 0.5));
+      const x = (u - P.cx) * ar, y = v - P.cy;
+      const l = Math.max(1e-6, Math.hypot(x, y));
+      const s = +P.sentido || 1;
+      const ang = s * Math.atan2(y, x) * Math.round(P.bracos) / TAU + t * P.voltas;
+      // espiral: cada braço e um degrade de serra; o centro fica vazio (abertura)
+      const off = P.densid / Math.pow(l, P.torcao) + ang;
+      const f = off - Math.floor(off);
+      const meio = ss(P.abert * 0.5, P.abert * 0.5 + 0.35, l);
+      // teto abaixo do limiar do sinal: a aresta do braco e continua e viraria faixa laranja
+      return Math.max(0, Math.min(1, f * meio * 0.86));
     };
   }
 },
-{
-  id:'geo.grade', fam:'geo', label:'Grade',
-  controls:[
-    {k:'nx',   l:'Colunas',   t:'range', min:1, max:48, step:1,   d:12},
-    {k:'ny',   l:'Linhas',    t:'range', min:1, max:48, step:1,   d:15},
-    {k:'th',   l:'Espessura', t:'range', min:0.02,max:0.9,step:0.01,d:0.22},
-    {k:'fill', l:'Preenche',  t:'range', min:0, max:1,  step:0.02,d:0}
-  ],
-  make(P){
-    // perfil continuo em vez de limiar duro: uma linha mais fina que o passo
-    // de amostragem cairia entre duas celulas e sumiria por completo
-    return function(u, v){
-      const fx = u * P.nx - Math.floor(u * P.nx), fy = v * P.ny - Math.floor(v * P.ny);
-      const dx = Math.min(fx, 1 - fx) * 2, dy = Math.min(fy, 1 - fy) * 2;
-      const sharp = 1 / Math.max(P.th, 0.02);
-      const m = Math.max(Math.pow(Math.max(0, 1 - dx), sharp),
-                         Math.pow(Math.max(0, 1 - dy), sharp));
-      return Math.max(0, Math.min(1, Math.max(P.fill, m)));
-    };
-  }
-},
-
 {
   id:'imagem.ascii', fam:'imagem', label:'Imagem → ASCII',
   controls:[

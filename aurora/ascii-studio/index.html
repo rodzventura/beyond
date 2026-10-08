@@ -1,0 +1,2566 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Gerador modular de texturas ASCII da marca Aurora.">
+<style>
+  :root{
+    color-scheme: light dark;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  img{max-width:100%}
+  [hidden]{display:none!important}
+</style>
+<title>Aurora ASCII Studio</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap">
+<style>
+:root{
+  --black:#101011; --darkGray:#313133; --gray:#97979D;
+  --lightGray:#EDEDED; --white:#FFFFFF; --orange:#FA6E30;
+
+  /* tema claro = fundo claro oficial da marca */
+  --bg:#EDEDED;
+  --stage:#DDDDDE;
+  --panel:#FFFFFF;
+  --fg:#101011;
+  --fg2:#6E6E75;
+  --line:#C9C9CC;
+  --line2:#DEDEDF;
+  --field:#F4F4F4;
+  --accent:#FA6E30;
+  --danger:#C2341B;
+  --wm-ink:#101011;          /* = Logo_dark.svg, para fundo claro */
+
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Geist",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#101011; --stage:#08080A; --panel:#17171A; --fg:#EDEDED; --fg2:#97979D;
+    --line:#313133; --line2:#232326; --field:#1E1E21; --danger:#FF6A4D;
+    --wm-ink:#EFEFEF;        /* = Logo_light.svg, para fundo escuro */
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101011; --stage:#08080A; --panel:#17171A; --fg:#EDEDED; --fg2:#97979D;
+  --line:#313133; --line2:#232326; --field:#1E1E21; --danger:#FF6A4D;
+  --wm-ink:#EFEFEF;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:var(--mono); font-size:12px; line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit; color:inherit}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+/* ---------------- shell ---------------- */
+#shell{display:flex; flex-direction:column; height:100%; min-height:0}
+
+#topbar{
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  padding:12px 18px; padding-top:calc(12px + env(safe-area-inset-top,0px));
+  border-bottom:1px solid var(--line); background:var(--panel); flex:none;
+}
+#topbar .logo{height:17px; width:auto; display:block; flex:none}
+#topbar .sub{
+  font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--fg2);
+  padding-left:14px; border-left:1px solid var(--line);
+}
+#topbar .spacer{flex:1}
+
+#app{display:grid; grid-template-columns:300px minmax(0,1fr) 300px; flex:1; min-height:0}
+
+/* ---------------- trilhos ---------------- */
+.rail{background:var(--panel); display:flex; flex-direction:column; min-height:0; overflow:hidden}
+#railL{border-right:1px solid var(--line)}
+#railR{border-left:1px solid var(--line)}
+.railhd{
+  padding:11px 18px; border-bottom:1px solid var(--line); flex:none;
+  font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--fg2);
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+}
+.railhd b{font-weight:400; color:var(--fg)}
+.panel{overflow-y:auto; overscroll-behavior:contain; flex:1; min-height:0; padding-bottom:32px}
+
+#families{display:grid; grid-template-columns:repeat(4,1fr); border-bottom:1px solid var(--line); flex:none}
+#families button{
+  appearance:none; background:none; border:0; border-right:1px solid var(--line2);
+  padding:12px 4px; cursor:pointer; color:var(--fg2);
+  font-size:10px; letter-spacing:.08em; text-transform:uppercase;
+  border-bottom:2px solid transparent;
+}
+#families button:last-child{border-right:0}
+#families button[aria-selected="true"]{color:var(--fg); border-bottom-color:var(--accent)}
+
+.sec{border-bottom:1px solid var(--line2)}
+.sec>summary{
+  list-style:none; cursor:pointer; padding:14px 18px; display:flex;
+  justify-content:space-between; align-items:center; gap:8px;
+  font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--fg2);
+}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:"+"; color:var(--fg2)}
+.sec[open]>summary::after{content:"\2013"}
+.sec>summary:hover{color:var(--fg)}
+.secbody{padding:4px 18px 22px; display:flex; flex-direction:column; gap:20px}
+
+.ctl{display:flex; flex-direction:column; gap:8px}
+.ctl>.lab{display:flex; justify-content:space-between; align-items:baseline; gap:8px}
+.ctl .name{font-size:10px; letter-spacing:.07em; text-transform:uppercase; color:var(--fg2)}
+.ctl .val{font-size:10px; color:var(--fg); font-variant-numeric:tabular-nums}
+.ctl .hint{font-size:10px; color:var(--fg2); line-height:1.5}
+.hint{font-size:10px; color:var(--fg2); line-height:1.5}
+
+input[type=range]{
+  -webkit-appearance:none; appearance:none; width:100%; height:20px;
+  background:transparent; cursor:pointer; margin:0; display:block;
+}
+input[type=range]::-webkit-slider-runnable-track{height:2px; background:var(--line)}
+input[type=range]::-moz-range-track{height:2px; background:var(--line)}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:10px; height:10px; background:var(--accent);
+  border:0; border-radius:0; margin-top:-4px;
+}
+input[type=range]::-moz-range-thumb{width:10px; height:10px; background:var(--accent); border:0; border-radius:0}
+
+input[type=text],input[type=number],select,textarea{
+  background:var(--field); border:1px solid var(--line); color:var(--fg);
+  padding:8px 9px; font-size:11px; width:100%; border-radius:0;
+}
+select{cursor:pointer}
+
+.row{display:flex; gap:8px}
+.row>*{flex:1; min-width:0}
+
+.seg{display:flex; border:1px solid var(--line); background:var(--field)}
+.seg button{
+  flex:1; appearance:none; background:none; border:0; border-right:1px solid var(--line);
+  padding:9px 2px; cursor:pointer; color:var(--fg2);
+  font-size:10px; letter-spacing:.07em; text-transform:uppercase; min-width:0;
+}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--fg); color:var(--bg)}
+
+.chips{display:flex; flex-wrap:wrap; gap:5px}
+.chip{
+  appearance:none; border:1px solid var(--line); background:var(--field); color:var(--fg2);
+  padding:6px 9px; cursor:pointer; font-size:10px; letter-spacing:.04em;
+}
+.chip[aria-pressed="true"]{border-color:var(--fg); color:var(--fg)}
+
+.sw{display:flex; gap:5px; flex-wrap:wrap}
+.sw button{width:28px; height:28px; border:1px solid var(--line); cursor:pointer; padding:0}
+.sw button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--panel), inset 0 0 0 3px var(--fg)}
+
+.tog{display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer}
+.tog .name{font-size:10px; letter-spacing:.07em; text-transform:uppercase; color:var(--fg2)}
+.tog input{appearance:none; margin:0; width:30px; height:16px; background:var(--line); cursor:pointer; position:relative; flex:none}
+.tog input::after{content:""; position:absolute; top:2px; left:2px; width:12px; height:12px; background:var(--panel); transition:transform .12s}
+.tog input:checked{background:var(--accent)}
+.tog input:checked::after{transform:translateX(14px)}
+
+.btn{
+  appearance:none; border:1px solid var(--line); background:var(--field); color:var(--fg);
+  padding:9px 11px; cursor:pointer; font-size:10px; letter-spacing:.08em; text-transform:uppercase;
+  text-align:center; white-space:nowrap;
+}
+.btn:hover{border-color:var(--fg)}
+.btn[disabled]{opacity:.4; cursor:not-allowed}
+.btn.pri{background:var(--fg); color:var(--bg); border-color:var(--fg)}
+.btn.pri:hover{opacity:.85}
+
+#gauge{display:flex; flex-direction:column; gap:7px}
+#gaugeBar{height:3px; background:var(--line); position:relative; overflow:hidden}
+#gaugeFill{position:absolute; inset:0 auto 0 0; width:0; background:var(--accent); transition:width .12s}
+#gaugeBar.over #gaugeFill{background:var(--danger)}
+#gaugeCap{position:absolute; top:-2px; bottom:-2px; left:50%; width:1px; background:var(--fg)}
+#gaugeTxt{font-size:10px; color:var(--fg2); font-variant-numeric:tabular-nums}
+#gaugeTxt.over{color:var(--danger)}
+
+/* ---------------- palco ---------------- */
+#stage{display:flex; flex-direction:column; min-width:0; min-height:0; background:var(--stage)}
+#stageWrap{
+  flex:1; min-height:0; display:flex; align-items:center; justify-content:center;
+  padding:24px; position:relative; overflow:hidden;
+}
+#cvWrap{position:relative; max-width:100%; max-height:100%; line-height:0}
+#cv{display:block; max-width:100%; max-height:100%}
+
+#badge{
+  position:absolute; top:12px; left:12px; display:flex; gap:7px; align-items:center;
+  font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--fg2);
+  background:var(--panel); border:1px solid var(--line); padding:5px 8px;
+}
+#badge b{display:block; width:6px; height:6px; background:var(--accent)}
+#badge.livre b{background:var(--gray)}
+
+#meta{
+  position:absolute; bottom:12px; right:12px;
+  font-size:9px; letter-spacing:.06em; color:var(--fg2);
+  background:var(--panel); border:1px solid var(--line); padding:5px 8px;
+  font-variant-numeric:tabular-nums;
+}
+
+#transport{
+  border-top:1px solid var(--line); background:var(--panel);
+  display:flex; align-items:center; gap:12px; padding:10px 14px;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  flex-wrap:wrap; flex:none;
+}
+#transport .grp{display:flex; align-items:center; gap:8px; min-width:0}
+#scrub{flex:1; min-width:120px}
+#seedTxt{font-variant-numeric:tabular-nums; font-size:11px; color:var(--fg2); white-space:nowrap}
+
+#toast{
+  position:fixed; left:50%; bottom:24px; transform:translateX(-50%);
+  background:var(--fg); color:var(--bg); padding:10px 15px; font-size:11px;
+  max-width:min(520px,calc(100vw - 32px)); z-index:50; text-align:center;
+}
+#toast[hidden]{display:none!important}
+
+#lib{display:grid; grid-template-columns:repeat(2,1fr); gap:9px}
+.preset{border:1px solid var(--line); background:var(--field); display:flex; flex-direction:column; min-width:0}
+.preset:hover{border-color:var(--fg)}
+.preset .pload{appearance:none; border:0; padding:0; background:none; cursor:pointer; display:block; width:100%}
+.preset img{width:100%; aspect-ratio:4/5; object-fit:cover; display:block; background:var(--black)}
+.preset .pdel{appearance:none; border:0; background:none; color:var(--fg2); cursor:pointer; font-size:13px; line-height:1; padding:0 2px; flex:none}
+.preset .pdel:hover{color:var(--danger)}
+.preset .pn{padding:6px 7px; font-size:10px; display:flex; justify-content:space-between; gap:5px; align-items:center; min-width:0}
+.preset .pn span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.preset .pn i{font-style:normal; width:5px; height:5px; background:var(--accent); flex:none}
+.preset .pn i.livre{background:var(--gray)}
+.muted{font-size:10px; color:var(--fg2); line-height:1.5}
+
+#drop{border:1px dashed var(--line); padding:16px; text-align:center; color:var(--fg2); font-size:10px; cursor:pointer}
+#drop.hot{border-color:var(--accent); color:var(--fg)}
+
+/* ------- empilhado: um trilho so nao cabe em tela estreita ------- */
+@media (max-width:1100px){
+  /* flex-column, nao grid: dentro de um grid o sticky prende na propria linha
+     e o palco sairia de vista ao rolar os trilhos */
+  #app{display:flex; flex-direction:column; height:auto; min-height:0}
+  #stage{order:1; position:sticky; top:env(safe-area-inset-top,0px); z-index:20}
+  #stageWrap{padding:14px; max-height:44vh}
+  #railR{order:2; border-left:0; border-bottom:1px solid var(--line)}
+  #railL{order:3; border-right:0}
+  .rail{overflow:visible}
+  .panel{overflow:visible}
+  #shell{height:auto; min-height:100%}
+  html,body{height:auto; min-height:100%}
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<div id="shell">
+  <header id="topbar">
+    <svg class="logo" viewBox="0 0 797 136" role="img" aria-label="aurora.">
+      <path d="M711.76 3.13V20.3C706.57 13.73 700.18 8.7 692.65 5.21C685.09 1.75 677.16 0 668.84 0C656.7 0 646.11 3 637.1 8.99C628.07 14.98 621.14 23.05 616.29 33.18C611.42 43.33 609 54.66 609 67.14C609 79.62 611.37 91.04 616.15 101.36C620.91 111.69 627.77 119.91 636.69 126.08C645.63 132.23 656.34 135.31 668.84 135.31C677.51 135.31 685.74 133.48 693.56 129.86C701.36 126.22 707.42 120.83 711.76 113.72V132.18H745.34V3.13H711.76ZM707.6 87.56C704.65 93.37 700.63 97.93 695.51 101.22C690.39 104.53 684.36 106.16 677.43 106.16C670.5 106.16 664.69 104.44 659.48 100.97C654.27 97.48 650.2 92.81 647.25 86.91C644.3 81.01 642.82 74.41 642.82 67.13C642.82 59.85 644.3 53.14 647.25 47.5C650.2 41.87 654.22 37.4 659.34 34.09C664.46 30.8 670.41 29.15 677.16 29.15C682.37 29.15 687.67 30.45 693.03 33.06C698.42 35.65 702.93 39.77 706.58 45.42C710.22 51.05 712.03 58.45 712.03 67.66C712.03 75.1 710.55 81.74 707.6 87.56ZM102.76 3.13V20.3C97.57 13.73 91.18 8.7 83.65 5.21C76.09 1.75 68.16 0 59.84 0C47.7 0 37.11 3 28.1 8.99C19.07 14.98 12.14 23.05 7.29 33.18C2.41 43.32 0 54.66 0 67.13C0 79.6 2.37 91.03 7.15 101.35C11.91 111.68 18.77 119.9 27.69 126.07C36.63 132.22 47.34 135.3 59.84 135.3C68.51 135.3 76.74 133.47 84.56 129.85C92.36 126.21 98.42 120.82 102.76 113.71V132.17H136.34V3.13H102.76ZM98.61 87.56C95.66 93.37 91.64 97.93 86.52 101.22C81.4 104.53 75.37 106.16 68.44 106.16C61.51 106.16 55.7 104.44 50.49 100.97C45.28 97.48 41.21 92.81 38.26 86.91C35.31 81.01 33.83 74.41 33.83 67.13C33.83 59.85 35.31 53.14 38.26 47.5C41.21 41.87 45.23 37.4 50.35 34.09C55.47 30.8 61.42 29.15 68.17 29.15C73.38 29.15 78.68 30.45 84.04 33.06C89.43 35.65 93.94 39.77 97.59 45.42C101.23 51.05 103.04 58.45 103.04 67.66C103.04 75.1 101.56 81.74 98.61 87.56ZM304.13 132.18V3.13H337.18V22.38C341.69 15.1 347.41 9.55 354.35 5.73C361.28 1.92 369 0 377.5 0V34.87H368.65C358.07 34.87 350.18 37.39 344.97 42.42C339.77 47.45 337.16 55.87 337.16 67.66V132.19H304.11L304.13 132.18ZM448.39 135.31C435.38 135.31 423.8 132.49 413.65 126.85C403.5 121.22 395.57 113.28 389.84 103.04C384.12 92.81 381.25 81.01 381.25 67.65C381.25 53.6 384.33 41.5 390.49 31.35C396.64 21.2 404.89 13.44 415.21 8.06C425.54 2.7 436.94 0 449.43 0C461.92 0 474.06 2.82 484.3 8.46C494.53 14.1 502.64 21.95 508.63 32.01C514.61 42.07 517.61 53.96 517.61 67.66C517.61 81.36 514.66 92.29 508.76 102.53C502.86 112.77 494.75 120.79 484.43 126.6C474.11 132.41 462.1 135.32 448.39 135.32V135.31ZM448.91 106.43C455.85 106.43 461.88 104.65 466.99 101.1C472.1 97.55 476.14 92.77 479.09 86.79C482.04 80.81 483.51 74.26 483.51 67.15C483.51 59 481.91 52.06 478.7 46.33C475.49 40.61 471.28 36.27 466.08 33.32C460.88 30.37 455.15 28.9 448.91 28.9C442.14 28.9 436.2 30.55 431.09 33.84C425.97 37.14 421.98 41.69 419.12 47.5C416.26 53.31 414.83 60.03 414.83 67.67C414.83 75.31 416.35 82.07 419.38 87.96C422.41 93.86 426.54 98.41 431.74 101.62C436.94 104.83 442.67 106.43 448.91 106.43ZM531.86 132.18V3.13H564.91V22.38C569.42 15.1 575.14 9.55 582.08 5.73C589.02 1.92 596.74 0 605.24 0V34.87H596.39C585.81 34.87 577.92 37.39 572.71 42.42C567.51 47.45 564.9 55.87 564.9 67.66V132.19H531.85L531.86 132.18ZM220.61 135.31C169.06 135.31 158.29 98.55 158.29 81.29V3.13H191.34V74.69C191.34 84.23 193.81 92.04 198.76 98.11C203.7 104.18 211.07 107.22 220.62 107.22C230.17 107.22 237.75 104.27 242.61 98.37C247.46 92.47 249.9 84.58 249.9 74.69V3.13H283.21V81.29C283.21 98.56 272.18 135.31 220.63 135.31H220.61Z" fill="var(--wm-ink)"/>
+      <path d="M796.64 95.83H760.29V132.18H796.64V95.83Z" fill="#FA6E30"/>
+    </svg>
+    <span class="sub">ascii studio</span>
+    <span class="spacer"></span>
+  </header>
+
+  <div id="app">
+
+    <!-- ============ TRILHO ESQUERDO — SAIDA ============ -->
+    <aside class="rail" id="railL">
+      <div class="railhd"><b>Saída</b><span>formato · cor · arquivo</span></div>
+      <div class="panel">
+
+        <details class="sec" open>
+          <summary>Formato</summary>
+          <div class="secbody">
+            <div class="ctl">
+              <div class="lab"><span class="name">Dimensão</span><span class="val" id="dimVal"></span></div>
+              <div class="row">
+                <input type="number" id="dimW" min="16" max="8000" step="1" aria-label="Largura em pixels">
+                <input type="number" id="dimH" min="16" max="8000" step="1" aria-label="Altura em pixels">
+              </div>
+              <div class="chips" id="formats"></div>
+            </div>
+
+          </div>
+        </details>
+
+        <details class="sec" open>
+          <summary>Cor</summary>
+          <div class="secbody">
+            <div class="ctl">
+              <div class="lab"><span class="name">Fundo</span></div>
+              <div class="seg" id="bgSeg" role="group" aria-label="Fundo">
+                <button data-bg="#101011" aria-pressed="true">Escuro</button>
+                <button data-bg="#EDEDED" aria-pressed="false">Claro</button>
+              </div>
+            </div>
+            <div class="ctl">
+              <div class="lab"><span class="name">Tinta</span></div>
+              <div class="sw" id="fgSw"></div>
+            </div>
+            <div class="ctl">
+              <div class="lab"><span class="name">Modo</span></div>
+              <div class="seg" id="colorSeg" role="group" aria-label="Modo de cor">
+                <button data-cm="mono" aria-pressed="true">Mono</button>
+                <button data-cm="duo" aria-pressed="false">Duo</button>
+                <button data-cm="sinal" aria-pressed="false">Sinal</button>
+              </div>
+            </div>
+            <div class="ctl" id="ctlAccentAt" hidden></div>
+            <div id="gauge">
+              <div class="lab" style="display:flex;justify-content:space-between">
+                <span class="name">Área de laranja</span>
+                <span id="gaugeTxt">0.0% / 10%</span>
+              </div>
+              <div id="gaugeBar"><div id="gaugeFill"></div><div id="gaugeCap"></div></div>
+              <div class="hint">O laranja é sinal, não território. O sistema Aurora fixa o teto em 10% da área.</div>
+            </div>
+            <label class="tog"><span class="name">Modo livre</span><input type="checkbox" id="livre"></label>
+            <div class="hint" id="livreHint">Travado no sistema Aurora: paleta fechada, fundo oficial, sem diagonal.</div>
+          </div>
+        </details>
+
+        <details class="sec" open>
+          <summary>Exportar</summary>
+          <div class="secbody">
+            <div class="ctl">
+              <div class="lab"><span class="name">Escala PNG</span></div>
+              <div class="seg" id="scaleSeg" role="group" aria-label="Escala">
+                <button data-s="1" aria-pressed="true">1×</button>
+                <button data-s="2" aria-pressed="false">2×</button>
+                <button data-s="4" aria-pressed="false">4×</button>
+              </div>
+            </div>
+            <label class="tog"><span class="name">Fundo transparente</span><input type="checkbox" id="alpha"></label>
+            <div class="row">
+              <button class="btn pri" id="expPng">PNG</button>
+              <button class="btn" id="expSvg">SVG</button>
+            </div>
+            <div class="ctl">
+              <div class="lab"><span class="name">Vídeo</span><span class="val" id="vidInfo"></span></div>
+              <div class="row">
+                <select id="vres" aria-label="Resolução do vídeo">
+                  <option value="720">720p</option>
+                  <option value="1080">1080p</option>
+                  <option value="1440">1440p</option>
+                </select>
+                <select id="vq" aria-label="Qualidade do vídeo">
+                  <option value="leve">Leve</option>
+                  <option value="padrao">Padrão</option>
+                  <option value="alta">Alta</option>
+                </select>
+              </div>
+            </div>
+            <div class="ctl" id="ctlFps"></div>
+            <div class="ctl" id="ctlVoltas"></div>
+            <div class="row">
+              <button class="btn" id="expMp4">MP4</button>
+              <button class="btn" id="expGif">GIF</button>
+            </div>
+            <button class="btn" id="expSnippet">Snippet do site</button>
+            <div class="hint" id="expHint"></div>
+          </div>
+        </details>
+
+        <details class="sec" open>
+          <summary>Biblioteca</summary>
+          <div class="secbody">
+            <div class="row">
+              <input type="text" id="presetName" placeholder="Nome da textura" autocomplete="off">
+              <button class="btn" id="savePreset" style="flex:0 0 auto">Salvar</button>
+            </div>
+            <div id="lib"></div>
+            <div class="muted" id="libMsg">Carregando…</div>
+            <div class="row">
+              <button class="btn" id="libExport">Exportar receitas</button>
+              <button class="btn" id="libImport">Importar</button>
+            </div>
+            <input type="file" id="libFile" accept="application/json" hidden>
+          </div>
+        </details>
+
+      </div>
+    </aside>
+
+    <!-- ============ PALCO ============ -->
+    <main id="stage">
+      <div id="stageWrap">
+        <div id="cvWrap"><canvas id="cv"></canvas></div>
+        <div id="badge"><b></b><span id="badgeTxt">Sistema Aurora</span></div>
+        <div id="meta"></div>
+      </div>
+      <div id="transport">
+        <div class="grp"><button class="btn" id="play" style="width:78px">Pausar</button></div>
+        <input type="range" id="scrub" min="0" max="999" value="0" aria-label="Fase da animação">
+        <div class="grp">
+          <span id="seedTxt">seed 0</span>
+          <button class="btn" id="reseed">Sortear</button>
+          <button class="btn" id="copyLink">Link</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ============ TRILHO DIREITO — AJUSTES ============ -->
+    <aside class="rail" id="railR">
+      <div class="railhd"><b>Ajustes</b><span>textura</span></div>
+
+      <div id="families" role="tablist" aria-label="Família de gerador">
+        <button role="tab" data-fam="campo" aria-selected="true">Campo</button>
+        <button role="tab" data-fam="jornada" aria-selected="false">Jornada</button>
+        <button role="tab" data-fam="imagem" aria-selected="false">Imagem</button>
+        <button role="tab" data-fam="tipo" aria-selected="false">Tipo</button>
+      </div>
+
+      <div class="panel">
+        <details class="sec" open>
+          <summary>Gerador</summary>
+          <div class="secbody">
+            <div class="ctl" id="faseBox" hidden>
+              <div class="lab"><span class="name">Fase</span></div>
+              <div class="seg" id="faseSeg" role="group" aria-label="Fase da jornada">
+                <button data-fase="discovery" aria-pressed="true">Discovery</button>
+                <button data-fase="build" aria-pressed="false">Build</button>
+                <button data-fase="scale" aria-pressed="false">Scale</button>
+              </div>
+              <div class="hint" id="faseHint"></div>
+            </div>
+            <div class="ctl">
+              <div class="lab"><span class="name">Tipo</span></div>
+              <select id="genSel"></select>
+            </div>
+            <div id="genCtls" style="display:flex;flex-direction:column;gap:20px"></div>
+          </div>
+        </details>
+
+        <details class="sec" open>
+          <summary>Caractere</summary>
+          <div class="secbody">
+            <div class="ctl">
+              <div class="lab"><span class="name">Escala de caracteres</span><span class="val" id="rampN"></span></div>
+              <select id="rampPreset" aria-label="Escala de caracteres"></select>
+              <input type="text" id="rampCustom" autocomplete="off" spellcheck="false" aria-label="Caracteres da escala, do vazio ao cheio">
+              <div class="hint">Os caracteres que desenham a textura, do mais vazio ao mais cheio — o primeiro é o espaço. Mais caracteres, mais níveis de tom. Editar o campo cria uma escala personalizada.</div>
+            </div>
+            <div class="ctl">
+              <div class="lab"><span class="name">Tom por</span></div>
+              <div class="seg" id="marcaSeg" role="group" aria-label="Tom por">
+                <button data-marca="escala" aria-pressed="true">Caractere</button>
+                <button data-marca="tamanho" aria-pressed="false">Tamanho</button>
+              </div>
+              <div class="hint">Tamanho usa só o último caractere da escala e varia o tamanho dele, como um halftone.</div>
+            </div>
+            <div class="ctl" id="ctlHtMax" hidden></div>
+            <div class="ctl" id="ctlCols"></div>
+            <div class="ctl" id="ctlGlyph"></div>
+            <div class="hint">0% os caracteres encostam. Acima disso, o passo da grade cresce junto com o tamanho — o caractere não invade o vizinho.</div>
+            <div class="ctl" id="ctlAspect"></div>
+          </div>
+        </details>
+
+        <details class="sec" open>
+          <summary>Trama</summary>
+          <div class="secbody">
+            <div class="ctl" id="ctlEq"></div>
+            <div class="hint">Achata a distribuição para que a escala inteira de caracteres seja usada. Campo, imagem e tipo saem numa faixa estreita de tons e ganham com isso.</div>
+            <label class="tog"><span class="name">Inverter</span><input type="checkbox" id="invert"></label>
+            <div class="ctl">
+              <div class="lab"><span class="name">Dither</span></div>
+              <select id="dither">
+                <option value="none">Nenhum</option>
+                <option value="bayer2">Bayer 2×2</option>
+                <option value="bayer4">Bayer 4×4</option>
+                <option value="bayer8">Bayer 8×8</option>
+                <option value="fs">Floyd–Steinberg</option>
+              </select>
+            </div>
+          </div>
+        </details>
+
+        <details class="sec" open>
+          <summary>Respiro</summary>
+          <div class="secbody">
+            <div class="ctl">
+              <div class="lab"><span class="name">Forma</span></div>
+              <select id="mascForma" aria-label="Forma do respiro">
+                <option value="nenhuma">Nenhuma</option>
+                <option value="centro">Vazio no centro</option>
+                <option value="bordas">Some nas bordas</option>
+                <option value="esquerda">Só à esquerda</option>
+                <option value="direita">Só à direita</option>
+                <option value="base">Só na base</option>
+              </select>
+            </div>
+            <div id="mascCtls" style="display:flex;flex-direction:column;gap:20px">
+              <div class="ctl" id="ctlMascTam"></div>
+              <div class="ctl" id="ctlMascSuave"></div>
+              <div class="ctl" id="ctlMascIrreg"></div>
+            </div>
+            <div class="hint">Abre espaço para título e texto sem cortar a textura reto. A irregularidade desfaz a borda em grão.</div>
+          </div>
+        </details>
+
+        <details class="sec">
+          <summary>Animação</summary>
+          <div class="secbody">
+            <label class="tog"><span class="name">Animar</span><input type="checkbox" id="anim" checked></label>
+            <div class="ctl" id="ctlPeriod"></div>
+            <div class="ctl" id="ctlLoopR"></div>
+            <div class="ctl">
+              <div class="lab"><span class="name">Curva do tempo</span></div>
+              <select id="curva">
+                <option value="linear">Constante</option>
+                <option value="suave">Suave nas pontas</option>
+                <option value="pulso">Pulso</option>
+              </select>
+            </div>
+            <div class="ctl" id="ctlCurvaAmt"></div>
+            <div class="hint">O período é a duração de <em>uma volta</em>, e vale igual no preview, no vídeo e no snippet. Amplitude é quanto do ruído a volta percorre: baixa respira, alta transforma.</div>
+          </div>
+        </details>
+      </div>
+    </aside>
+
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+
+<script>window.exports = window.exports || {};</script>
+<script src="https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.js"></script>
+<script>window.GIFENC = (window.exports && window.exports.GIFEncoder) ? window.exports : null;</script>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js"></script>
+
+<script>
+"use strict";
+/* =====================================================================
+   aurora. ASCII Studio
+   Substitui a hachura diagonal removida do sistema Aurora.
+   Ver aurora-tokens.json -> textura.em_desenvolvimento = "gerador_modular_ascii"
+
+   REGRA DURA: tudo dentro de KERNEL e o make() de cada gerador precisa ser
+   AUTOCONTIDO — sem capturar variável do escopo externo. O snippet exportado
+   é gerado com Function.prototype.toString(), então qualquer captura vira
+   ReferenceError no site de destino, e só aparece tarde.
+   ===================================================================== */
+
+const TAU = 6.283185307179586;
+const WORDMARK_SVG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 797 136"><path d="M796.64 95.83H760.29V132.18H796.64V95.83Z" fill="#fff"/><path d="M711.76 3.13V20.3C706.57 13.73 700.18 8.7 692.65 5.21C685.09 1.75 677.16 0 668.84 0C656.7 0 646.11 3 637.1 8.99C628.07 14.98 621.14 23.05 616.29 33.18C611.42 43.33 609 54.66 609 67.14C609 79.62 611.37 91.04 616.15 101.36C620.91 111.69 627.77 119.91 636.69 126.08C645.63 132.23 656.34 135.31 668.84 135.31C677.51 135.31 685.74 133.48 693.56 129.86C701.36 126.22 707.42 120.83 711.76 113.72V132.18H745.34V3.13H711.76ZM707.6 87.56C704.65 93.37 700.63 97.93 695.51 101.22C690.39 104.53 684.36 106.16 677.43 106.16C670.5 106.16 664.69 104.44 659.48 100.97C654.27 97.48 650.2 92.81 647.25 86.91C644.3 81.01 642.82 74.41 642.82 67.13C642.82 59.85 644.3 53.14 647.25 47.5C650.2 41.87 654.22 37.4 659.34 34.09C664.46 30.8 670.41 29.15 677.16 29.15C682.37 29.15 687.67 30.45 693.03 33.06C698.42 35.65 702.93 39.77 706.58 45.42C710.22 51.05 712.03 58.45 712.03 67.66C712.03 75.1 710.55 81.74 707.6 87.56ZM102.76 3.13V20.3C97.57 13.73 91.18 8.7 83.65 5.21C76.09 1.75 68.16 0 59.84 0C47.7 0 37.11 3 28.1 8.99C19.07 14.98 12.14 23.05 7.29 33.18C2.41 43.32 0 54.66 0 67.13C0 79.6 2.37 91.03 7.15 101.35C11.91 111.68 18.77 119.9 27.69 126.07C36.63 132.22 47.34 135.3 59.84 135.3C68.51 135.3 76.74 133.47 84.56 129.85C92.36 126.21 98.42 120.82 102.76 113.71V132.17H136.34V3.13H102.76ZM98.61 87.56C95.66 93.37 91.64 97.93 86.52 101.22C81.4 104.53 75.37 106.16 68.44 106.16C61.51 106.16 55.7 104.44 50.49 100.97C45.28 97.48 41.21 92.81 38.26 86.91C35.31 81.01 33.83 74.41 33.83 67.13C33.83 59.85 35.31 53.14 38.26 47.5C41.21 41.87 45.23 37.4 50.35 34.09C55.47 30.8 61.42 29.15 68.17 29.15C73.38 29.15 78.68 30.45 84.04 33.06C89.43 35.65 93.94 39.77 97.59 45.42C101.23 51.05 103.04 58.45 103.04 67.66C103.04 75.1 101.56 81.74 98.61 87.56ZM304.13 132.18V3.13H337.18V22.38C341.69 15.1 347.41 9.55 354.35 5.73C361.28 1.92 369 0 377.5 0V34.87H368.65C358.07 34.87 350.18 37.39 344.97 42.42C339.77 47.45 337.16 55.87 337.16 67.66V132.19H304.11L304.13 132.18ZM448.39 135.31C435.38 135.31 423.8 132.49 413.65 126.85C403.5 121.22 395.57 113.28 389.84 103.04C384.12 92.81 381.25 81.01 381.25 67.65C381.25 53.6 384.33 41.5 390.49 31.35C396.64 21.2 404.89 13.44 415.21 8.06C425.54 2.7 436.94 0 449.43 0C461.92 0 474.06 2.82 484.3 8.46C494.53 14.1 502.64 21.95 508.63 32.01C514.61 42.07 517.61 53.96 517.61 67.66C517.61 81.36 514.66 92.29 508.76 102.53C502.86 112.77 494.75 120.79 484.43 126.6C474.11 132.41 462.1 135.32 448.39 135.32V135.31ZM448.91 106.43C455.85 106.43 461.88 104.65 466.99 101.1C472.1 97.55 476.14 92.77 479.09 86.79C482.04 80.81 483.51 74.26 483.51 67.15C483.51 59 481.91 52.06 478.7 46.33C475.49 40.61 471.28 36.27 466.08 33.32C460.88 30.37 455.15 28.9 448.91 28.9C442.14 28.9 436.2 30.55 431.09 33.84C425.97 37.14 421.98 41.69 419.12 47.5C416.26 53.31 414.83 60.03 414.83 67.67C414.83 75.31 416.35 82.07 419.38 87.96C422.41 93.86 426.54 98.41 431.74 101.62C436.94 104.83 442.67 106.43 448.91 106.43ZM531.86 132.18V3.13H564.91V22.38C569.42 15.1 575.14 9.55 582.08 5.73C589.02 1.92 596.74 0 605.24 0V34.87H596.39C585.81 34.87 577.92 37.39 572.71 42.42C567.51 47.45 564.9 55.87 564.9 67.66V132.19H531.85L531.86 132.18ZM220.61 135.31C169.06 135.31 158.29 98.55 158.29 81.29V3.13H191.34V74.69C191.34 84.23 193.81 92.04 198.76 98.11C203.7 104.18 211.07 107.22 220.62 107.22C230.17 107.22 237.75 104.27 242.61 98.37C247.46 92.47 249.9 84.58 249.9 74.69V3.13H283.21V81.29C283.21 98.56 272.18 135.31 220.63 135.31H220.61Z" fill="#fff"/></svg>'
+);
+
+/* ====================== KERNEL (serializado no snippet) ================ */
+
+function mulberry32(a){
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makeNoise4(rand){
+  const perm = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) perm[i] = i;
+  for (let i = 255; i > 0; i--){
+    const j = (rand() * (i + 1)) | 0;
+    const t = perm[i]; perm[i] = perm[j]; perm[j] = t;
+  }
+  const p = new Uint16Array(512);
+  for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
+
+  const fade = t => t * t * t * (t * (t * 6 - 15) + 10);
+  const lerp = (a, b, t) => a + t * (b - a);
+  function grad4(h, x, y, z, w){
+    h &= 31;
+    let a = y, b = z, c = w;
+    switch (h >> 3){
+      case 1: a = w; b = x; c = y; break;
+      case 2: a = z; b = w; c = x; break;
+      case 3: a = y; b = z; c = w; break;
+    }
+    return ((h & 4) === 0 ? -a : a) + ((h & 2) === 0 ? -b : b) + ((h & 1) === 0 ? -c : c);
+  }
+  return function(x, y, z, w){
+    const X = Math.floor(x) & 255, Y = Math.floor(y) & 255;
+    const Z = Math.floor(z) & 255, W = Math.floor(w) & 255;
+    x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z); w -= Math.floor(w);
+    const u = fade(x), v = fade(y), t = fade(z), s = fade(w);
+    const A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z;
+    const B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
+    const AAA = p[AA] + W, AAB = p[AA + 1] + W, ABA = p[AB] + W, ABB = p[AB + 1] + W;
+    const BAA = p[BA] + W, BAB = p[BA + 1] + W, BBA = p[BB] + W, BBB = p[BB + 1] + W;
+    return lerp(
+      lerp(
+        lerp(lerp(grad4(p[AAA], x, y, z, w),         grad4(p[BAA], x-1, y, z, w), u),
+             lerp(grad4(p[ABA], x, y-1, z, w),       grad4(p[BBA], x-1, y-1, z, w), u), v),
+        lerp(lerp(grad4(p[AAB], x, y, z-1, w),       grad4(p[BAB], x-1, y, z-1, w), u),
+             lerp(grad4(p[ABB], x, y-1, z-1, w),     grad4(p[BBB], x-1, y-1, z-1, w), u), v), t),
+      lerp(
+        lerp(lerp(grad4(p[AAA+1], x, y, z, w-1),     grad4(p[BAA+1], x-1, y, z, w-1), u),
+             lerp(grad4(p[ABA+1], x, y-1, z, w-1),   grad4(p[BBA+1], x-1, y-1, z, w-1), u), v),
+        lerp(lerp(grad4(p[AAB+1], x, y, z-1, w-1),   grad4(p[BAB+1], x-1, y, z-1, w-1), u),
+             lerp(grad4(p[ABB+1], x, y-1, z-1, w-1), grad4(p[BBB+1], x-1, y-1, z-1, w-1), u), v), t),
+      s);
+  };
+}
+
+function fbm(n4, x, y, z, w, oct, gain){
+  let sum = 0, amp = 1, norm = 0, f = 1;
+  for (let i = 0; i < oct; i++){
+    sum += amp * n4(x * f, y * f, z * f, w * f);
+    norm += amp; amp *= gain; f *= 2;
+  }
+  return norm > 0 ? sum / norm : 0;
+}
+
+function curve(v, c){
+  if (v < 0) v = 0; else if (v > 1) v = 1;
+  if (c === 0) return v;
+  if (c > 0){
+    const k = 1 + c * 6;
+    return 1 / (1 + Math.exp(-k * (v - 0.5)));
+  }
+  const k = 1 + (-c) * 3;
+  return 0.5 + (v - 0.5) / k;
+}
+
+function bayerMatrix(n){
+  if (n <= 1) return [[0]];
+  const s = bayerMatrix(n >> 1), h = n >> 1;
+  const m = [];
+  for (let y = 0; y < n; y++) m.push(new Array(n).fill(0));
+  for (let y = 0; y < h; y++) for (let x = 0; x < h; x++){
+    const v = s[y][x] * 4;
+    m[y][x] = v; m[y][x + h] = v + 2; m[y + h][x] = v + 3; m[y + h][x + h] = v + 1;
+  }
+  return m;
+}
+
+function phaseCurve(t, mode, amt){
+  // precisa valer curve(0)=0 e curve(1)=1, senao o loop deixa de fechar
+  if (mode === 'suave')  return t - (amt / 6.283185307179586) * Math.sin(6.283185307179586 * t);
+  if (mode === 'pulso')  return t + (amt / 6.283185307179586) * Math.sin(6.283185307179586 * t);
+  return t;
+}
+
+function equalize(val, n, amount){
+  // o fbm normaliza pela soma das amplitudes e devolve uma faixa estreita
+  // (~0.24..0.76): so os niveis do meio da rampa sao usados. Aqui a
+  // distribuicao e achatada por CDF de 256 bins — O(n), sem ordenar.
+  if (amount <= 0.001 || n < 2) return;
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < n; i++){ const v = val[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+  const span = mx - mn;
+  if (span < 1e-6) return;
+  const B = 256, hist = new Uint32Array(B), cdf = new Float32Array(B);
+  const sc = (B - 1) / span;
+  for (let i = 0; i < n; i++) hist[((val[i] - mn) * sc) | 0]++;
+  let acc = 0;
+  for (let b = 0; b < B; b++){ acc += hist[b]; cdf[b] = acc / n; }
+  for (let i = 0; i < n; i++){
+    const v = val[i];
+    const eq = cdf[((v - mn) * sc) | 0];
+    val[i] = v + (eq - v) * amount;
+  }
+}
+
+function ditherPass(val, cols, rows, levels, mode){
+  if (mode === 'none' || levels < 2) return;
+  const step = 1 / (levels - 1);
+  if (mode === 'fs'){
+    for (let y = 0; y < rows; y++){
+      for (let x = 0; x < cols; x++){
+        const i = y * cols + x;
+        const old = val[i];
+        const nv = Math.round(old / step) * step;
+        val[i] = nv;
+        const err = old - nv;
+        if (x + 1 < cols)                val[i + 1]           += err * 0.4375;
+        if (y + 1 < rows){
+          if (x > 0)                     val[i + cols - 1]    += err * 0.1875;
+                                         val[i + cols]        += err * 0.3125;
+          if (x + 1 < cols)              val[i + cols + 1]    += err * 0.0625;
+        }
+      }
+    }
+    return;
+  }
+  const n = mode === 'bayer2' ? 2 : mode === 'bayer4' ? 4 : 8;
+  const m = bayerMatrix(n), den = n * n;
+  for (let y = 0; y < rows; y++){
+    for (let x = 0; x < cols; x++){
+      const i = y * cols + x;
+      val[i] += ((m[y % n][x % n] + 0.5) / den - 0.5) * step;
+    }
+  }
+}
+
+function quantize(val, idx, col, cols, rows, levels, invert, colorMode, accentAt, raw){
+  // raw (opcional): o campo antes do dither. Em escala de 1 bit toda marca
+  // fica no topo, entao a cor tem de sair do valor original, nao do nivel
+  const n = cols * rows, last = levels - 1;
+  for (let i = 0; i < n; i++){
+    let v = val[i];
+    if (v < 0) v = 0; else if (v > 1) v = 1;
+    if (invert) v = 1 - v;
+    let k = Math.round(v * last);
+    if (k < 0) k = 0; else if (k > last) k = last;
+    idx[i] = k;
+    let q = k / last;
+    if (raw){ q = raw[i]; if (q < 0) q = 0; else if (q > 1) q = 1; if (invert) q = 1 - q; }
+    if (colorMode === 'mono')      col[i] = 0;
+    else if (colorMode === 'duo')  col[i] = q < 0.5 ? 1 : 0;
+    else                            col[i] = q >= accentAt ? 2 : (q < 0.34 ? 1 : 0);
+  }
+}
+
+// Mascara de respiro: abre espaco para texto sem cortar reto. Devolve 0..1
+// (1 = textura inteira). M = {forma, tam, suave, irreg}; n4 da a borda irregular.
+function respiro(u, v, ar, M, n4){
+  if (!M || M.forma === 'nenhuma') return 1;
+  const sv = Math.max(0.005, M.suave), j = M.irreg * 0.18 * n4(u * 6 * ar, v * 6, 0.37, 0.71);
+  const ss = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  if (M.forma === 'centro' || M.forma === 'bordas'){
+    const e = Math.hypot((u - 0.5) / (0.5 * M.tam), (v - 0.5) / (0.5 * M.tam)) + j * 2;
+    const fora = ss(1 - sv * 2, 1 + sv * 2, e);
+    return M.forma === 'centro' ? fora : 1 - fora;
+  }
+  const x = M.forma === 'esquerda' ? u : M.forma === 'direita' ? 1 - u : 1 - v;
+  return 1 - ss(M.tam - sv, M.tam + sv, x + j);
+}
+
+/* ====================== GERADORES ====================== */
+/* Cada make(P, seed, A) devolve FieldFn: (u, v, t, ar) -> 0..1
+   u,v normalizados na composição · t fase 0..1 · ar = largura/altura  */
+
+const GENS = [
+{
+  id:'campo.ruido', fam:'campo', label:'Ruído fractal',
+  controls:[
+    {k:'scale', l:'Escala',    t:'range', min:0.5, max:14,  step:0.1, d:3.4},
+    {k:'oct',   l:'Oitavas',   t:'range', min:1,   max:6,   step:1,   d:4},
+    {k:'gain',  l:'Ganho',     t:'range', min:0.2, max:0.8, step:0.01,d:0.5},
+    {k:'warp',  l:'Distorção', t:'range', min:0,   max:2.5, step:0.05,d:0.45},
+    {k:'cont',  l:'Contraste', t:'range', min:-1,  max:1,   step:0.02,d:0.25}
+  ],
+  make(P, seed){
+    const n4 = makeNoise4(mulberry32(seed));
+    return function(u, v, t, ar){
+      const cz = P.loopR * Math.cos(TAU * t), cw = P.loopR * Math.sin(TAU * t);
+      let x = u * P.scale * ar, y = v * P.scale;
+      if (P.warp > 0){
+        const wx = fbm(n4, x + 11.3, y + 7.7, cz, cw, 2, 0.5);
+        const wy = fbm(n4, x - 5.1, y + 3.3, cz, cw, 2, 0.5);
+        x += wx * P.warp; y += wy * P.warp;
+      }
+      return curve(fbm(n4, x, y, cz, cw, P.oct, P.gain) * 0.85 + 0.5, P.cont);
+    };
+  }
+},
+{
+  id:'campo.fluxo', fam:'campo', label:'Campo de fluxo',
+  controls:[
+    {k:'scale', l:'Escala',    t:'range', min:0.5, max:10, step:0.1, d:2.6},
+    {k:'steps', l:'Passos',    t:'range', min:2,   max:18, step:1,   d:9},
+    {k:'len',   l:'Avanço',    t:'range', min:0.005,max:0.09,step:0.002,d:0.028},
+    {k:'cont',  l:'Contraste', t:'range', min:-1,  max:1,  step:0.02,d:0.35}
+  ],
+  make(P, seed){
+    const n4 = makeNoise4(mulberry32(seed));
+    return function(u, v, t, ar){
+      const cz = P.loopR * Math.cos(TAU * t), cw = P.loopR * Math.sin(TAU * t);
+      let x = u, y = v, acc = 0;
+      for (let i = 0; i < P.steps; i++){
+        const ang = n4(x * P.scale * ar, y * P.scale, cz, cw) * TAU * 2;
+        x += Math.cos(ang) * P.len;
+        y += Math.sin(ang) * P.len;
+        acc += n4(x * P.scale * ar * 1.7, y * P.scale * 1.7, cz, cw);
+      }
+      return curve(acc / P.steps * 1.1 + 0.5, P.cont);
+    };
+  }
+},
+{
+  id:'campo.dissolucao', fam:'campo', label:'Dissolução',
+  controls:[
+    {k:'ang',  l:'Ângulo',     t:'range', min:0,   max:360,step:1,   d:90},
+    {k:'soft', l:'Suavidade',  t:'range', min:0.02,max:1,  step:0.01,d:0.5},
+    {k:'grain',l:'Grão',       t:'range', min:0.5, max:24, step:0.5, d:9},
+    {k:'mix',  l:'Ruído',      t:'range', min:0,   max:1,  step:0.02,d:0.6}
+  ],
+  make(P, seed){
+    const n4 = makeNoise4(mulberry32(seed));
+    return function(u, v, t, ar){
+      const a = P.ang * Math.PI / 180;
+      const g = (u - 0.5) * Math.cos(a) + (v - 0.5) * Math.sin(a) + 0.5;
+      const cz = P.loopR * Math.cos(TAU * t), cw = P.loopR * Math.sin(TAU * t);
+      const n = n4(u * P.grain * ar, v * P.grain, cz, cw) * 0.5 + 0.5;
+      const e = (g - 0.5) / Math.max(P.soft, 0.02) + 0.5;
+      return Math.max(0, Math.min(1, e * (1 - P.mix) + (e * 0.5 + n * 0.5) * P.mix));
+    };
+  }
+},
+
+{
+  id:'jornada.sonar', fam:'jornada', fase:'discovery', label:'Sonar', varia:0,
+  look:{rampCustom:' ×', dither:'bayer4', marca:'escala', charPx:16},
+  controls:[
+    {k:'forma',  l:'Forma',        t:'select', opts:[['circulo','Círculo'],['quadrado','Quadrado'],['losango','Losango']], d:'quadrado'},
+    {k:'freq',   l:'Anéis',        t:'range', min:1,   max:16,  step:0.5,  d:5},
+    {k:'larg',   l:'Espessura',    t:'range', min:0.05,max:0.9, step:0.01, d:0.42},
+    {k:'suave',  l:'Suavidade',    t:'range', min:0,   max:0.5, step:0.01, d:0.18},
+    {k:'aten',   l:'Alcance',      t:'range', min:0,   max:1,   step:0.01, d:0.35},
+    {k:'voltas', l:'Ondas/volta',  t:'range', min:1,   max:4,   step:1,    d:1},
+    {k:'cx',     l:'Origem X',     t:'range', min:0,   max:1,   step:0.01, d:0.5},
+    {k:'cy',     l:'Origem Y',     t:'range', min:0,   max:1,   step:0.01, d:0.5},
+    {k:'rot',    l:'Rotação',      t:'range', min:0,   max:90,  step:1,    d:0}
+  ],
+  make(P){
+    const a = P.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    const ss = (e0, e1, x) => { const k = Math.max(0, Math.min(1, (x - e0) / Math.max(1e-6, e1 - e0))); return k * k * (3 - 2 * k); };
+    return function(u, v, t, ar){
+      const dx = (u - P.cx) * ar, dy = v - P.cy;
+      const x = dx * ca + dy * sa, y = -dx * sa + dy * ca;
+      const d = P.forma === 'quadrado' ? Math.max(Math.abs(x), Math.abs(y))
+              : P.forma === 'losango' ? (Math.abs(x) + Math.abs(y)) * 0.7071
+              : Math.hypot(x, y);
+      // anel viajando para fora; a faixa clara ocupa `larg` do periodo
+      const ph = d * P.freq - t * P.voltas;
+      const c = 0.5 + 0.5 * Math.cos(TAU * ph);
+      const band = ss(1 - P.larg - P.suave, 1 - P.larg + P.suave, c);
+      const fade = 1 - P.aten * Math.min(1, d / 0.9);
+      // o nucleo pulsa no topo da escala: e o unico pico (o sinal)
+      const nucleo = Math.exp(-Math.pow(d * P.freq / 0.18, 2)) * (0.5 + 0.5 * Math.cos(TAU * t * P.voltas));
+      return Math.max(0, Math.min(1, Math.max(band * fade * 0.86, nucleo)));
+    };
+  }
+},
+{
+  id:'jornada.fusao', fam:'jornada', fase:'build', label:'Fusão', varia:0,
+  look:{rampCustom:' •', dither:'none', marca:'tamanho', htMax:2.4, charPx:12},
+  controls:[
+    {k:'bolhas', l:'Partes',       t:'range', min:2,   max:7,   step:1,    d:4},
+    {k:'raio',   l:'Tamanho',      t:'range', min:0.05,max:0.4, step:0.005,d:0.1},
+    {k:'dist',   l:'Afastamento',  t:'range', min:0,   max:0.8, step:0.01, d:0.32},
+    {k:'halo',   l:'Halo',         t:'range', min:0.05,max:1.5, step:0.01, d:0.6},
+    {k:'giro',   l:'Giro/volta',   t:'range', min:0,   max:2,   step:1,    d:0},
+    {k:'cx',     l:'Origem X',     t:'range', min:0,   max:1,   step:0.01, d:0.5},
+    {k:'cy',     l:'Origem Y',     t:'range', min:0,   max:1,   step:0.01, d:0.5},
+    {k:'rot',    l:'Rotação',      t:'range', min:0,   max:360, step:1,    d:0}
+  ],
+  make(P, seed){
+    const r = mulberry32(seed ^ 0x2F6B), B = [];
+    for (let i = 0; i < 7; i++) B.push({ang: r() * TAU, ex: 0.75 + r() * 0.5, rr: 0.7 + r() * 0.6, ph: r()});
+    const n = Math.max(2, Math.round(P.bolhas));
+    const ss = (e0, e1, x) => { const k = Math.max(0, Math.min(1, (x - e0) / Math.max(1e-6, e1 - e0))); return k * k * (3 - 2 * k); };
+    return function(u, v, t, ar){
+      // as partes se afastam e voltam a se juntar a cada volta: juntas em t=0
+      const abre = 0.5 - 0.5 * Math.cos(TAU * t);
+      const base = P.rot * Math.PI / 180 + TAU * t * P.giro;
+      let F = 0, f1 = 0, f2 = 0;
+      for (let i = 0; i < n; i++){
+        const b = B[i];
+        const ang = base + (i / n) * TAU + b.ang * 0.25;
+        const R = P.dist * b.ex * (0.15 + 0.85 * abre);
+        const bx = P.cx + Math.cos(ang) * R / ar, by = P.cy + Math.sin(ang) * R;
+        const d2 = Math.pow((u - bx) * ar, 2) + Math.pow(v - by, 2);
+        const fi = Math.pow(P.raio * b.rr, 2) / Math.max(1e-6, d2);
+        F += fi;
+        if (fi > f1){ f2 = f1; f1 = fi; } else if (fi > f2) f2 = fi;
+      }
+      // F = 1 e a borda; o halo e o degrade de fora. O pico (sinal) fica onde duas
+      // partes se sobrepoem, e so em ~1 de 6 celulas: ponto de juncao, nao mancha
+      const corpo = ss(1 - P.halo, 1, F) * 0.84;
+      let hs = Math.imul(Math.floor(u * 997), 374761393) ^ Math.imul(Math.floor(v * 991), 668265263) ^ seed;
+      hs = Math.imul(hs ^ (hs >>> 13), 1274126177);
+      const raro = ((hs ^ (hs >>> 16)) >>> 0) / 4294967296 < 0.16 ? 1 : 0;
+      const juncao = ss(0.9, 1.4, f2) * raro * 0.16;
+      return Math.max(0, Math.min(1, corpo + juncao));
+    };
+  }
+},
+{
+  id:'jornada.vortice', fam:'jornada', fase:'scale', label:'Vórtice', varia:0,
+  look:{rampCustom:' #', dither:'bayer8', marca:'escala'},
+  controls:[
+    {k:'bracos', l:'Braços',       t:'range', min:1,   max:10,  step:1,    d:4},
+    {k:'torcao', l:'Torção',       t:'range', min:0.2, max:2.5, step:0.05, d:1.1},
+    {k:'densid', l:'Voltas da espiral', t:'range', min:0.05, max:1, step:0.01, d:0.32},
+    {k:'abert',  l:'Abertura',     t:'range', min:0,   max:0.8, step:0.01, d:0.32},
+    {k:'sentido',l:'Sentido',      t:'select', opts:[['1','Horário'],['-1','Anti-horário']], d:'1'},
+    {k:'voltas', l:'Giros/volta',  t:'range', min:1,   max:4,   step:1,    d:1},
+    {k:'cx',     l:'Origem X',     t:'range', min:0,   max:1,   step:0.01, d:0.5},
+    {k:'cy',     l:'Origem Y',     t:'range', min:0,   max:1,   step:0.01, d:0.5}
+  ],
+  make(P){
+    const ss = (e0, e1, x) => { const k = Math.max(0, Math.min(1, (x - e0) / Math.max(1e-6, e1 - e0))); return k * k * (3 - 2 * k); };
+    return function(u, v, t, ar){
+      const x = (u - P.cx) * ar, y = v - P.cy;
+      const l = Math.max(1e-6, Math.hypot(x, y));
+      const s = +P.sentido || 1;
+      const ang = s * Math.atan2(y, x) * Math.round(P.bracos) / TAU + t * P.voltas;
+      // espiral: cada braço e um degrade de serra; o centro fica vazio (abertura)
+      const off = P.densid / Math.pow(l, P.torcao) + ang;
+      const f = off - Math.floor(off);
+      const meio = ss(P.abert * 0.5, P.abert * 0.5 + 0.35, l);
+      // teto abaixo do limiar do sinal: a aresta do braco e continua e viraria faixa laranja
+      return Math.max(0, Math.min(1, f * meio * 0.86));
+    };
+  }
+},
+{
+  id:'imagem.ascii', fam:'imagem', label:'Imagem → ASCII',
+  controls:[
+    {k:'bri',  l:'Brilho',    t:'range', min:-0.6,max:0.6, step:0.02,d:0},
+    {k:'cont', l:'Contraste', t:'range', min:-1,  max:1,   step:0.02,d:0.15},
+    {k:'gam',  l:'Gama',      t:'range', min:0.3, max:2.6, step:0.05,d:1},
+    {k:'edge', l:'Bordas',    t:'range', min:0,   max:1,   step:0.02,d:0},
+    {k:'fit',  l:'Ajuste',    t:'select', opts:[['cover','Preencher'],['contain','Conter']], d:'cover'}
+  ],
+  make(P, seed, A){
+    const lum = A && A.lum, cols = A ? A.cols : 1, rows = A ? A.rows : 1;
+    return function(u, v){
+      if (!lum) return 0;
+      let x = Math.floor(u * cols); if (x < 0) x = 0; else if (x >= cols) x = cols - 1;
+      let y = Math.floor(v * rows); if (y < 0) y = 0; else if (y >= rows) y = rows - 1;
+      const i = y * cols + x;
+      let g = lum[i];
+      if (P.edge > 0){
+        const xr = x + 1 < cols ? lum[i + 1] : g;
+        const yd = y + 1 < rows ? lum[i + cols] : g;
+        g = g * (1 - P.edge) + Math.min(1, Math.abs(g - xr) * 4 + Math.abs(g - yd) * 4) * P.edge;
+      }
+      g = Math.pow(Math.max(0, Math.min(1, g + P.bri)), P.gam);
+      return curve(g, P.cont);
+    };
+  }
+},
+
+{
+  id:'tipo.mascara', fam:'tipo', label:'Tipografia',
+  controls:[
+    {k:'word',  l:'Palavra',  t:'text',   d:'aurora.'},
+    {k:'wmark', l:'Wordmark oficial', t:'toggle', d:false, hint:'Usa o SVG versionado da marca como máscara. Não redesenha nem recolore.'},
+    {k:'weight',l:'Peso',     t:'range',  min:100, max:800, step:100, d:600},
+    {k:'track', l:'Tracking', t:'range',  min:-0.08,max:0.5, step:0.005, d:0},
+    {k:'fill',  l:'Ocupação', t:'range',  min:0.3, max:1,   step:0.01, d:0.86},
+    {k:'inner', l:'Textura interna', t:'gen', d:'campo.ruido'},
+    {k:'where', l:'Aplicar em', t:'select', opts:[['dentro','Dentro'],['fora','Fora'],['ambos','Ambos']], d:'dentro'},
+    {k:'floor', l:'Piso',     t:'range',  min:0, max:1, step:0.02, d:0}
+  ],
+  make(P, seed, A){
+    const mask = A && A.mask, cols = A ? A.cols : 1, rows = A ? A.rows : 1;
+    const innerFn = A && A.innerFn;
+    return function(u, v, t, ar){
+      let m = 0;
+      if (mask){
+        let x = Math.floor(u * cols); if (x < 0) x = 0; else if (x >= cols) x = cols - 1;
+        let y = Math.floor(v * rows); if (y < 0) y = 0; else if (y >= rows) y = rows - 1;
+        m = mask[y * cols + x];
+      }
+      if (P.where === 'fora') m = 1 - m;
+      else if (P.where === 'ambos') m = 1;
+      const tex = innerFn ? innerFn(u, v, t, ar) : 1;
+      return Math.max(0, Math.min(1, m * tex + (1 - m) * P.floor));
+    };
+  }
+}
+];
+
+function genById(id){ return GENS.find(g => g.id === id) || GENS[0]; }
+
+/* ====================== RAMPAS & PALETA ====================== */
+
+const RAMPA_PADRAO = ' .:-=+*#%@';
+// tom por tamanho (halftone de glifo): degraus de tamanho do ultimo glifo da escala
+const HT_NIVEIS = 9;
+// so ASCII ou blocos: o Google Fonts entrega a JetBrains Mono com subset
+// latino, e blocos viram retangulos sem depender de fonte
+const RAMPAS = [
+  {id:'classica',  label:'Clássica',  chars: RAMPA_PADRAO},
+  {id:'detalhada', label:'Detalhada', chars: ' .\'`^",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$'},
+  {id:'minima',    label:'Mínima',    chars: ' .+#'},
+  {id:'circulos',  label:'Círculos',  chars: ' .oO@'},
+  {id:'binaria',   label:'Binária',   chars: ' 01'},
+  {id:'blocos',    label:'Blocos',    chars: ' \u2591\u2592\u2593\u2588'},
+  // um glifo so: com dither viram 1 bit; com tom por tamanho viram halftone
+  {id:'cruz',      label:'Ponto-cruz', chars: ' \u00D7'},
+  {id:'ponto',     label:'Ponto',     chars: ' \u2022'},
+  {id:'sustenido', label:'Sustenido', chars: ' #'}
+];
+const BLOCOS = ' \u2591\u2592\u2593\u2588\u2580\u2584\u258C\u2590';
+// uma rampa toda feita de blocos rende retangulos em vez de glifos: encaixe
+// perfeito no canvas e 3 nos no SVG — vale detectar em vez de perder
+function rampaDeBlocos(c){
+  for (const ch of c) if (BLOCOS.indexOf(ch) < 0) return false;
+  return true;
+}
+
+const PALETTE = [
+  {hex:'#EDEDED', name:'Light Gray'},
+  {hex:'#FFFFFF', name:'White'},
+  {hex:'#97979D', name:'Gray'},
+  {hex:'#313133', name:'Dark Gray'},
+  {hex:'#101011', name:'Black'},
+  {hex:'#FA6E30', name:'Orange'}
+];
+const ACCENT = '#FA6E30';
+const BGS = ['#101011', '#EDEDED'];
+const ORANGE_CAP = 0.10; // aurora-tokens.json -> cor.accent.area_maxima_pct
+
+/* ====================== ESTADO ====================== */
+
+const state = {
+  gen:'campo.ruido',
+  seed: 20260921,
+  params:{},                       // namespaced: params[genId][key]
+  charPx: 10,             // tamanho do GLIFO, em px da composicao
+  espaco: 0,              // gap em volta, como fracao do glifo
+  cellAspect: 1.0,                 // largura/altura da célula — começa quadrada
+  rampCustom: RAMPA_PADRAO,
+  invert:false, dither:'none', varia:0.65,
+  dim:{w:1080, h:1350},
+  bg:'#101011', fg:'#EDEDED', dim2:'#97979D',
+  colorMode:'mono', accentAt:0.88,
+  anim:true, period:8, loopR:1.4, fps:24, voltas:1,
+  curva:'linear', curvaAmt:0.5,
+  vres:1080, vq:'padrao',
+  livre:false,
+  fase:'discovery',
+  marca:'escala', htMax:1,
+  mascara:{forma:'nenhuma', tam:0.55, suave:0.12, irreg:0.35}
+};
+const FASES_IDS = ['discovery', 'build', 'scale'];
+const MASCARA_PADRAO = {forma:'nenhuma', tam:0.55, suave:0.12, irreg:0.35};
+
+// runtime — nunca serializado
+const RT = {
+  img:null, imgData:null, imgName:'',
+  atlas:null, atlasKey:'',
+  assets:null, assetsKey:'',
+  fieldFn:null, fieldKey:'',
+  grid:null, L:null,
+  phase:0, playing:true, last:0, raf:0,
+  scale:1, alpha:false,
+  db:null, downloads:null, presets:[],
+  orangePct:0, dpr:1
+};
+
+function P(){ return state.params[state.gen] || (state.params[state.gen] = {}); }
+function defaults(g){
+  const o = {};
+  g.controls.forEach(c => { o[c.k] = c.d; });
+  return o;
+}
+GENS.forEach(g => { state.params[g.id] = defaults(g); });
+
+function activeRamp(){
+  // sem trim: o primeiro caractere da rampa e o espaco, e ele e significativo
+  const c = state.rampCustom;
+  const chars = (c && c.length >= 2) ? c : RAMPA_PADRAO;
+  return {chars, blocks: rampaDeBlocos(chars)};
+}
+
+/* ====================== LAYOUT ====================== */
+
+function pitchPx(st){ return Math.max(1, st.charPx * (1 + Math.max(0, st.espaco))); }
+function colsFor(st){ return Math.max(2, Math.min(300, Math.round(st.dim.w / pitchPx(st)))); }
+
+function layout(st, targetW){
+  const W = Math.max(8, Math.round(targetW));
+  const H = Math.max(8, Math.round(targetW * st.dim.h / st.dim.w));
+  const k = W / st.dim.w;
+  const fx = 0, fy = 0, fw = W, fh = H;
+
+  // passo = glifo + gap. Como e derivado de dim.w e nao de targetW, o numero
+  // de celulas nao muda com a escala de export — a composicao e a mesma.
+  const cols = colsFor(st);
+  const cellW = fw / cols;
+  let rows = Math.max(2, Math.round(fh / (cellW / st.cellAspect)));
+  const cellH = fh / rows;
+  const sc = 1 / (1 + Math.max(0, st.espaco));   // fracao da celula ocupada pelo glifo
+
+  const xs = new Float32Array(cols + 1), ys = new Float32Array(rows + 1);
+  for (let i = 0; i <= cols; i++) xs[i] = fx + i * cellW;
+  for (let j = 0; j <= rows; j++) ys[j] = fy + j * cellH;
+
+  return {W, H, k, fx, fy, fw, fh, cols, rows, cellW, cellH, sc, xs, ys, ar: fw / fh};
+}
+
+/* ====================== ASSETS (imagem / máscara) ====================== */
+
+function sampleImageLum(L){
+  if (!RT.img) return null;
+  const p = P(), c = document.createElement('canvas');
+  c.width = L.cols; c.height = L.rows;
+  const x = c.getContext('2d', {willReadFrequently:true});
+  x.fillStyle = '#000'; x.fillRect(0, 0, L.cols, L.rows);
+  const iw = RT.img.naturalWidth, ih = RT.img.naturalHeight;
+  const sa = iw / ih, da = L.cols / L.rows;
+  let dw, dh;
+  if ((p.fit === 'contain') === (sa > da)) { dw = L.cols; dh = L.cols / sa; }
+  else { dh = L.rows; dw = L.rows * sa; }
+  x.drawImage(RT.img, (L.cols - dw) / 2, (L.rows - dh) / 2, dw, dh);
+  const d = x.getImageData(0, 0, L.cols, L.rows).data;
+  const out = new Float32Array(L.cols * L.rows);
+  for (let i = 0, j = 0; i < out.length; i++, j += 4)
+    out[i] = (d[j] * 0.2126 + d[j+1] * 0.7152 + d[j+2] * 0.0722) / 255;
+  return out;
+}
+
+function sampleTypeMask(L){
+  const p = P(), c = document.createElement('canvas');
+  c.width = L.cols; c.height = L.rows;
+  const x = c.getContext('2d', {willReadFrequently:true});
+  x.fillStyle = '#000'; x.fillRect(0, 0, L.cols, L.rows);
+  x.fillStyle = '#fff';
+
+  if (p.wmark && RT.wm && RT.wm.complete && RT.wm.naturalWidth){
+    const sa = RT.wm.naturalWidth / RT.wm.naturalHeight;
+    let dw = L.cols * p.fill, dh = dw / sa;
+    if (dh > L.rows * p.fill){ dh = L.rows * p.fill; dw = dh * sa; }
+    x.drawImage(RT.wm, (L.cols - dw) / 2, (L.rows - dh) / 2, dw, dh);
+  } else {
+    const word = String(p.word || '').trim() || 'aurora.';
+    // a Geist chega por rede: se o peso ainda nao carregou, refaz quando chegar
+    const fq = p.weight + ' 32px "Geist"';
+    if (document.fonts && !document.fonts.check(fq))
+      document.fonts.load(fq).then(() => { RT.assetsKey = ''; RT.fieldKey = ''; invalidate(); }).catch(() => {});
+    let size = L.rows * 0.9;
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (let i = 0; i < 24; i++){
+      x.font = p.weight + ' ' + size.toFixed(2) + 'px ' + getComputedStyle(document.body).getPropertyValue('--sans');
+      let w = x.measureText(word).width + p.track * size * (word.length - 1);
+      if (w <= L.cols * p.fill && size <= L.rows * p.fill) break;
+      size *= Math.min(0.94, (L.cols * p.fill) / Math.max(w, 1));
+      if (size > L.rows * p.fill) size = L.rows * p.fill;
+    }
+    x.font = p.weight + ' ' + size.toFixed(2) + 'px ' + getComputedStyle(document.body).getPropertyValue('--sans');
+    if (p.track === 0){
+      x.fillText(word, L.cols / 2, L.rows / 2);
+    } else {
+      const sp = p.track * size;
+      let total = 0;
+      for (const ch of word) total += x.measureText(ch).width + sp;
+      total -= sp;
+      let cx = (L.cols - total) / 2;
+      x.textAlign = 'left';
+      for (const ch of word){ x.fillText(ch, cx, L.rows / 2); cx += x.measureText(ch).width + sp; }
+    }
+  }
+  const d = x.getImageData(0, 0, L.cols, L.rows).data;
+  const out = new Float32Array(L.cols * L.rows);
+  for (let i = 0, j = 0; i < out.length; i++, j += 4) out[i] = d[j] / 255;
+  return out;
+}
+
+function buildAssets(L){
+  const g = genById(state.gen), p = P();
+  const key = [state.gen, L.cols, L.rows, RT.imgName, JSON.stringify(p)].join('|');
+  if (RT.assetsKey === key && RT.assets) return RT.assets;
+  let a = {cols:L.cols, rows:L.rows};
+  if (g.fam === 'imagem') a.lum = sampleImageLum(L);
+  if (g.fam === 'tipo'){
+    a.mask = sampleTypeMask(L);
+    const ig = genById(p.inner);
+    const ip = Object.assign({}, state.params[ig.id], {loopR: state.loopR});
+    a.innerFn = ig.make(ip, state.seed ^ 0x9E37, {cols:L.cols, rows:L.rows});
+  }
+  RT.assets = a; RT.assetsKey = key;
+  return a;
+}
+
+function getField(L){
+  const g = genById(state.gen);
+  const p = Object.assign({}, P(), {loopR: state.loopR});
+  const A = buildAssets(L);
+  const key = [state.gen, state.seed, JSON.stringify(p), RT.assetsKey].join('|');
+  if (RT.fieldKey === key && RT.fieldFn) return RT.fieldFn;
+  RT.fieldFn = g.make(p, state.seed, A);
+  RT.fieldKey = key;
+  return RT.fieldFn;
+}
+
+/* ====================== BUILD GRID ====================== */
+
+function maskArray(st, L){
+  const M = st.mascara;
+  if (!M || M.forma === 'nenhuma') return null;
+  const key = [L.cols, L.rows, st.seed, M.forma, M.tam, M.suave, M.irreg].join('|');
+  if (RT.maskKey === key && RT.mask) return RT.mask;
+  const n4 = makeNoise4(mulberry32(st.seed ^ 0x5BD1E995));
+  const a = new Float32Array(L.cols * L.rows);
+  for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++)
+    a[y * L.cols + x] = respiro((x + 0.5) / L.cols, (y + 0.5) / L.rows, L.ar, M, n4);
+  RT.mask = a; RT.maskKey = key;
+  return a;
+}
+
+// um export de 240 quadros alocaria 720 arrays; nenhum grid sobrevive ao
+// quadro em que foi feito, entao da para reaproveitar os mesmos buffers
+const POOL = {n:-1, val:null, idx:null, col:null};
+function buffers(n){
+  if (POOL.n !== n){
+    POOL.n = n;
+    POOL.val = new Float32Array(n);
+    POOL.idx = new Uint8Array(n);
+    POOL.col = new Uint8Array(n);
+  }
+  return POOL;
+}
+
+function buildGrid(st, t, L){
+  const f = getField(L);
+  const n = L.cols * L.rows;
+  const B = buffers(n), val = B.val, idx = B.idx, col = B.col;
+  const tc = phaseCurve(t, st.curva, st.curvaAmt);
+  for (let y = 0; y < L.rows; y++){
+    const v = (y + 0.5) / L.rows;
+    for (let x = 0; x < L.cols; x++){
+      val[y * L.cols + x] = f((x + 0.5) / L.cols, v, tc, L.ar);
+    }
+  }
+  const ramp = activeRamp(), levels = st.marca === 'tamanho' ? HT_NIVEIS : ramp.chars.length;
+  equalize(val, n, st.varia);
+  const M = maskArray(st, L);
+  if (M) for (let i = 0; i < n; i++) val[i] *= M[i];
+  let raw = null;
+  if (levels < 4){ raw = B.raw && B.raw.length === n ? B.raw : (B.raw = new Float32Array(n)); raw.set(val); }
+  ditherPass(val, L.cols, L.rows, levels, st.dither);
+  quantize(val, idx, col, L.cols, L.rows, levels, st.invert, st.colorMode, st.accentAt, raw);
+  return {cols:L.cols, rows:L.rows, val, idx, col, ramp, levels};
+}
+
+/* ====================== ATLAS DE GLIFOS ====================== */
+
+function buildAtlas(chars, tw, th, fontPx, colors){
+  const key = [chars, tw, th, fontPx.toFixed(2), colors.join(',')].join('|');
+  if (RT.atlasKey === key && RT.atlas) return RT.atlas;
+  const nC = chars.length, nK = colors.length;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.ceil(tw) * nC);
+  c.height = Math.max(1, Math.ceil(th) * nK);
+  const x = c.getContext('2d', {willReadFrequently:true});
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '400 ' + fontPx.toFixed(2) + 'px "JetBrains Mono", monospace';
+  const TW = Math.ceil(tw), TH = Math.ceil(th);
+  for (let k = 0; k < nK; k++){
+    x.fillStyle = colors[k];
+    for (let i = 0; i < nC; i++){
+      x.fillText(chars[i], i * TW + TW / 2, k * TH + TH / 2);
+    }
+  }
+  // cobertura de tinta por glifo — base do medidor de laranja
+  const cov = new Float32Array(nC);
+  try {
+    const d = x.getImageData(0, 0, c.width, Math.min(TH, c.height)).data;
+    for (let i = 0; i < nC; i++){
+      let s = 0;
+      for (let yy = 0; yy < TH; yy++){
+        for (let xx = 0; xx < TW; xx++){
+          s += d[((yy * c.width) + i * TW + xx) * 4 + 3] / 255;
+        }
+      }
+      cov[i] = s / (TW * TH);
+    }
+  } catch(e){ for (let i = 0; i < nC; i++) cov[i] = i / Math.max(1, nC - 1); }
+  RT.atlas = {canvas:c, TW, TH, nC, cov};
+  RT.atlasKey = key;
+  return RT.atlas;
+}
+
+/* ====================== PAINT ====================== */
+
+function inkColors(st){
+  return st.colorMode === 'mono' ? [st.fg] : [st.fg, st.dim2, ACCENT];
+}
+
+function paintGrid(ctx, grid, L, st, opts){
+  const o = opts || {};
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  if (!o.alpha){ ctx.fillStyle = st.bg; ctx.fillRect(0, 0, L.W, L.H); }
+  else ctx.clearRect(0, 0, L.W, L.H);
+
+  const cols = inkColors(st);
+  let orangeInk = 0;
+
+  const sc = L.sc;
+
+  if (st.marca === 'tamanho'){
+    // halftone de glifo: um glifo so (o ultimo da escala), area proporcional ao tom
+    const last = grid.levels - 1, G = grid.ramp.chars.slice(-1);
+    const mx = sc * st.htMax;
+    ctx.imageSmoothingEnabled = true;
+    if (grid.ramp.blocks){
+      for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++){
+        const i = y * L.cols + x, k = grid.idx[i];
+        if (k === 0) continue;
+        const c = Math.min(grid.col[i], cols.length - 1), f = Math.sqrt(k / last) * mx;
+        const w = L.cellW * f, h = L.cellH * f;
+        ctx.fillStyle = cols[c];
+        ctx.fillRect(L.xs[x] + (L.cellW - w) / 2, L.ys[y] + (L.cellH - h) / 2, w, h);
+        if (c === 2) orangeInk += Math.min(1, f * f);
+      }
+    } else {
+      const pad = Math.max(1, mx);
+      const tw = L.cellW * pad, th = L.cellH * pad;
+      const atlas = buildAtlas(G, tw, th, L.cellH * mx, cols);
+      for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++){
+        const i = y * L.cols + x, k = grid.idx[i];
+        if (k === 0) continue;
+        const c = Math.min(grid.col[i], cols.length - 1), f = Math.sqrt(k / last);
+        const w = tw * f, h = th * f;
+        ctx.drawImage(atlas.canvas, 0, c * atlas.TH, atlas.TW, atlas.TH,
+                      L.xs[x] + (L.cellW - w) / 2, L.ys[y] + (L.cellH - h) / 2, w, h);
+        if (c === 2) orangeInk += atlas.cov[0] * pad * pad * f * f;
+      }
+    }
+  } else if (grid.ramp.blocks){
+    // blocos → retângulos: tiling perfeito e paridade exata com o SVG
+    const last = grid.levels - 1;
+    for (let y = 0; y < L.rows; y++){
+      let x = 0;
+      while (x < L.cols){
+        const i = y * L.cols + x;
+        const k = grid.idx[i], c = grid.col[i];
+        let x2 = x + 1;
+        while (x2 < L.cols && grid.idx[y * L.cols + x2] === k && grid.col[y * L.cols + x2] === c) x2++;
+        if (k > 0){
+          const a = k / last;
+          ctx.globalAlpha = a;
+          ctx.fillStyle = cols[Math.min(c, cols.length - 1)];
+          if (Math.abs(sc - 1) < 0.005){
+            ctx.fillRect(L.xs[x], L.ys[y], L.xs[x2] - L.xs[x], L.ys[y + 1] - L.ys[y]);
+          } else {
+            // fora de 1× os blocos deixam de encostar, entao cada celula vai sozinha
+            const ix = L.cellW * (1 - sc) / 2, iy = L.cellH * (1 - sc) / 2;
+            for (let xx = x; xx < x2; xx++)
+              ctx.fillRect(L.xs[xx] + ix, L.ys[y] + iy, L.cellW * sc, L.cellH * sc);
+          }
+          if (c === 2) orangeInk += a * (x2 - x) * Math.min(1, sc * sc);
+        }
+        x = x2;
+      }
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    // acima de 1x o glifo transborda a celula, entao o tile do atlas cresce junto
+    const pad = Math.max(1, sc);
+    const tw = L.cellW * pad, th = L.cellH * pad;
+    const fontPx = L.cellH * sc;
+    const atlas = buildAtlas(grid.ramp.chars, tw, th, fontPx, cols);
+    const ox = (L.cellW - tw) / 2, oy = (L.cellH - th) / 2;
+    for (let y = 0; y < L.rows; y++){
+      for (let x = 0; x < L.cols; x++){
+        const i = y * L.cols + x;
+        const k = grid.idx[i];
+        if (k === 0 && grid.ramp.chars[0] === ' ') continue;
+        const c = Math.min(grid.col[i], cols.length - 1);
+        ctx.drawImage(atlas.canvas, k * atlas.TW, c * atlas.TH, atlas.TW, atlas.TH,
+                      L.xs[x] + ox, L.ys[y] + oy, tw, th);
+        if (c === 2) orangeInk += atlas.cov[k] * pad * pad;
+      }
+    }
+  }
+
+  // fração de tinta laranja sobre a área total
+  RT.orangePct = orangeInk / (L.cols * L.rows);
+
+  ctx.restore();
+}
+
+/* ====================== SVG ====================== */
+
+function emitSVG(st, L, grid){
+  const cols = inkColors(st);
+  const head =
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="' + L.W + '" height="' + L.H +
+    '" viewBox="0 0 ' + L.W + ' ' + L.H + '">\n' +
+    '<!-- aurora. ASCII Studio · gerador=' + st.gen + ' seed=' + st.seed +
+    ' cols=' + L.cols + ' rampa=' + JSON.stringify(activeRamp().chars) +
+    ' canonico=' + (!st.livre) + ' -->\n';
+  let body = '';
+  if (!RT.alpha) body += '<rect width="' + L.W + '" height="' + L.H + '" fill="' + st.bg + '"/>\n';
+
+  const f = n => (Math.round(n * 100) / 100);
+
+  const sc = L.sc;
+  const seamless = Math.abs(sc - 1) < 0.005;
+
+  if (st.marca === 'tamanho'){
+    // halftone de glifo: um grupo por (nível × cor), glifo centrado na célula
+    const last = grid.levels - 1, G = grid.ramp.chars.slice(-1), mx = sc * st.htMax;
+    const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const buckets = new Map();
+    for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++){
+      const i = y * L.cols + x, k = grid.idx[i];
+      if (k === 0) continue;
+      const key = k + ':' + grid.col[i];
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push([L.xs[x] + L.cellW / 2, L.ys[y] + L.cellH / 2]);
+    }
+    [...buckets.keys()].sort().forEach(key => {
+      const [k, c] = key.split(':').map(Number);
+      const fz = Math.sqrt(k / last) * mx, fill = cols[Math.min(c, cols.length - 1)];
+      if (grid.ramp.blocks){
+        const w = L.cellW * fz, h = L.cellH * fz;
+        body += '<path fill="' + fill + '" d="' + buckets.get(key).map(([cx, cy]) =>
+          'M' + f(cx - w / 2) + ' ' + f(cy - h / 2) + 'h' + f(w) + 'v' + f(h) + 'h' + f(-w) + 'z').join('') + '"/>\n';
+      } else {
+        body += '<g font-family="JetBrains Mono, ui-monospace, monospace" font-size="' + f(L.cellH * fz) +
+                '" fill="' + fill + '" text-anchor="middle" dominant-baseline="central">\n';
+        buckets.get(key).forEach(([cx, cy]) => { body += '<text x="' + f(cx) + '" y="' + f(cy) + '">' + esc(G) + '</text>'; });
+        body += '\n</g>\n';
+      }
+    });
+  } else if (grid.ramp.blocks){
+    // um <path> por (nível × cor): 4–8 nós, independente de fonte
+    const last = grid.levels - 1;
+    const buckets = new Map();
+    for (let y = 0; y < L.rows; y++){
+      let x = 0;
+      while (x < L.cols){
+        const i = y * L.cols + x;
+        const k = grid.idx[i], c = grid.col[i];
+        let x2 = x + 1;
+        if (seamless)
+          while (x2 < L.cols && grid.idx[y * L.cols + x2] === k && grid.col[y * L.cols + x2] === c) x2++;
+        if (k > 0){
+          const key = k + ':' + c;
+          if (!buckets.has(key)) buckets.set(key, []);
+          const ix = L.cellW * (1 - sc) / 2, iy = L.cellH * (1 - sc) / 2;
+          const x0 = f(seamless ? L.xs[x] : L.xs[x] + ix);
+          const y0 = f(seamless ? L.ys[y] : L.ys[y] + iy);
+          const w = f(seamless ? L.xs[x2] - L.xs[x] : L.cellW * sc);
+          const h = f(seamless ? L.ys[y + 1] - L.ys[y] : L.cellH * sc);
+          buckets.get(key).push('M' + x0 + ' ' + y0 + 'h' + w + 'v' + h + 'h' + (-w) + 'z');
+        }
+        x = x2;
+      }
+    }
+    body += '<g shape-rendering="crispEdges">\n';
+    [...buckets.keys()].sort().forEach(key => {
+      const [k, c] = key.split(':').map(Number);
+      const a = k / last;
+      body += '<path fill="' + cols[Math.min(c, cols.length - 1)] + '"' +
+              (a < 1 ? ' fill-opacity="' + f(a) + '"' : '') +
+              ' d="' + buckets.get(key).join('') + '"/>\n';
+    });
+    body += '</g>\n';
+  } else {
+    // um <text> por run de cor, por linha — textLength trava a grade
+    const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    body += '<g font-family="JetBrains Mono, ui-monospace, monospace" font-size="' +
+            f(L.cellH * sc) + '" text-anchor="start">\n';
+    for (let y = 0; y < L.rows; y++){
+      const by = f(L.ys[y] + L.cellH * 0.5 + L.cellH * sc * 0.35);
+      let x = 0;
+      while (x < L.cols){
+        const c = grid.col[y * L.cols + x];
+        let x2 = x + 1;
+        while (x2 < L.cols && grid.col[y * L.cols + x2] === c) x2++;
+        let s = '';
+        for (let i = x; i < x2; i++) s += grid.ramp.chars[grid.idx[y * L.cols + i]];
+        if (s.trim() !== ''){
+          const w = f(L.xs[x2] - L.xs[x]);
+          body += '<text x="' + f(L.xs[x]) + '" y="' + by + '" fill="' +
+                  cols[Math.min(c, cols.length - 1)] + '" xml:space="preserve" textLength="' + w +
+                  '" lengthAdjust="spacing">' + esc(s) + '</text>\n';
+        }
+        x = x2;
+      }
+    }
+    body += '</g>\n';
+  }
+  return head + body + '</svg>\n';
+}
+
+/* ====================== SEQUÊNCIA (PNG · MP4 · GIF) ====================== */
+
+function clampScale(w, h, scale, MAX){
+  const cap = MAX || 16000000;
+  let s = scale;
+  while (s > 1 && w * s * h * s > cap) s = s === 4 ? 2 : 1;
+  return s;
+}
+
+async function renderSequence(st, opt, onFrame){
+  const L = layout(st, opt.targetW);
+  const c = document.createElement('canvas');
+  c.width = L.W; c.height = L.H;
+  const ctx = c.getContext('2d', {alpha: !!opt.alpha});
+  const N = Math.max(1, opt.frames | 0);
+  for (let i = 0; i < N; i++){
+    const voltas = opt.voltas || 1;
+    const t = N === 1 ? (opt.t || 0) : ((i / N) * voltas) % 1;   // i/N: o quadro N seria o 0
+    paintGrid(ctx, buildGrid(st, t, L), L, st, {alpha:opt.alpha});
+    await onFrame(c, i, N, L);
+    if (i % 12 === 0) await new Promise(r => setTimeout(r, 0));
+  }
+  return L;
+}
+
+/* ====================== SNIPPET ====================== */
+
+function serializeSnippet(){
+  const g = genById(state.gen);
+  const L = layout(state, state.dim.w);
+  const p = Object.assign({}, P(), {loopR: state.loopR});
+  const ramp = activeRamp();
+  const cfg = {
+    seed: state.seed, params: p, cols: L.cols, cellAspect: state.cellAspect,
+    ramp: ramp.chars, blocks: ramp.blocks, invert: state.invert, dither: state.dither, varia: state.varia,
+    sc: L.sc,
+    bg: state.bg, ink: inkColors(state), colorMode: state.colorMode, accentAt: state.accentAt,
+    period: state.period, fps: state.fps, anim: state.anim,
+    curva: state.curva, curvaAmt: state.curvaAmt,
+    mascara: state.mascara,
+    marca: state.marca, htMax: state.htMax,
+    levels: state.marca === 'tamanho' ? HT_NIVEIS : ramp.chars.length
+  };
+
+  const kernel = [mulberry32, makeNoise4, fbm, curve, phaseCurve, equalize, bayerMatrix, ditherPass, quantize, respiro]
+    .map(f => f.toString()).join('\n');
+
+  let assetSrc = '';
+  if (g.fam === 'imagem'){
+    const A = buildAssets(L);
+    const b = new Uint8Array(A.lum ? A.lum.length : 0);
+    if (A.lum) for (let i = 0; i < A.lum.length; i++) b[i] = Math.round(A.lum[i] * 255);
+    let bin = ''; for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
+    assetSrc = 'const LUMB="' + btoa(bin) + '",LC=' + L.cols + ',LR=' + L.rows + ';\n' +
+      'const _b=atob(LUMB),LUM=new Float32Array(_b.length);for(let i=0;i<_b.length;i++)LUM[i]=_b.charCodeAt(i)/255;\n' +
+      'const ASSETS={lum:LUM,cols:LC,rows:LR};\n';
+  } else if (g.fam === 'tipo'){
+    const ig = genById(p.inner);
+    assetSrc =
+      'const INNER_MAKE=' + ig.make.toString().replace(/^make/, 'function') + ';\n' +
+      'const INNER_P=' + JSON.stringify(Object.assign({}, state.params[ig.id], {loopR: state.loopR})) + ';\n' +
+      'function buildAssets(cols,rows){\n' +
+      '  const c=document.createElement("canvas");c.width=cols;c.height=rows;\n' +
+      '  const x=c.getContext("2d",{willReadFrequently:true});\n' +
+      '  x.fillStyle="#000";x.fillRect(0,0,cols,rows);x.fillStyle="#fff";\n' +
+      '  x.textAlign="center";x.textBaseline="middle";\n' +
+      '  const word=' + JSON.stringify(String(p.word || 'aurora.')) + ';\n' +
+      '  let size=rows*0.9;\n' +
+      '  for(let i=0;i<24;i++){x.font=' + JSON.stringify(p.weight + ' ') + '+size.toFixed(2)+"px Geist,system-ui,sans-serif";\n' +
+      '    const w=x.measureText(word).width; if(w<=cols*' + p.fill + '&&size<=rows*' + p.fill + ')break;\n' +
+      '    size*=Math.min(0.94,(cols*' + p.fill + ')/Math.max(w,1)); if(size>rows*' + p.fill + ')size=rows*' + p.fill + ';}\n' +
+      '  x.font=' + JSON.stringify(p.weight + ' ') + '+size.toFixed(2)+"px Geist,system-ui,sans-serif";\n' +
+      '  x.fillText(word,cols/2,rows/2);\n' +
+      '  const d=x.getImageData(0,0,cols,rows).data,m=new Float32Array(cols*rows);\n' +
+      '  for(let i=0,j=0;i<m.length;i++,j+=4)m[i]=d[j]/255;\n' +
+      '  return {mask:m,cols:cols,rows:rows,innerFn:INNER_MAKE(INNER_P,' + (state.seed ^ 0x9E37) + ',{cols:cols,rows:rows})};\n' +
+      '}\n';
+  }
+
+  const body =
+'(function(){\n' +
+'var TAU=6.283185307179586;\n' +
+kernel + '\n' +
+'var MAKE=' + g.make.toString().replace(/^make/, 'function') + ';\n' +
+'var CFG=' + JSON.stringify(cfg) + ';\n' +
+assetSrc +
+'var cv=document.getElementById("aurora-ascii");\n' +
+'var ctx=cv.getContext("2d",{alpha:false});\n' +
+'var dpr=Math.min(2,window.devicePixelRatio||1);\n' +
+'var L=null,FN=null,val=null,idx=null,col=null,MK=null;\n' +
+'function setup(){\n' +
+'  var r=cv.getBoundingClientRect();\n' +
+'  var W=Math.max(8,Math.round(r.width*dpr)),H=Math.max(8,Math.round(r.height*dpr));\n' +
+'  cv.width=W;cv.height=H;\n' +
+'  var cols=CFG.cols,cw=W/cols,rows=Math.max(2,Math.round(H/(cw/CFG.cellAspect))),ch=H/rows;\n' +
+'  L={W:W,H:H,cols:cols,rows:rows,cw:cw,ch:ch,ar:W/H};\n' +
+'  val=new Float32Array(cols*rows);idx=new Uint8Array(cols*rows);col=new Uint8Array(cols*rows);\n' +
+'  MK=null;if(CFG.mascara&&CFG.mascara.forma!=="nenhuma"){var mn=makeNoise4(mulberry32(CFG.seed^0x5BD1E995));MK=new Float32Array(cols*rows);\n' +
+'    for(var my=0;my<rows;my++)for(var mx=0;mx<cols;mx++)MK[my*cols+mx]=respiro((mx+0.5)/cols,(my+0.5)/rows,L.ar,CFG.mascara,mn);}\n' +
+(g.fam === 'tipo' ? '  FN=MAKE(CFG.params,CFG.seed,buildAssets(cols,rows));\n'
+ : g.fam === 'imagem' ? '  FN=MAKE(CFG.params,CFG.seed,ASSETS);\n'
+ : '  FN=MAKE(CFG.params,CFG.seed,null);\n') +
+'}\n' +
+'function frame(t){\n' +
+'  var tc=phaseCurve(t,CFG.curva,CFG.curvaAmt);\n' +
+'  for(var y=0;y<L.rows;y++){var v=(y+0.5)/L.rows;\n' +
+'    for(var x=0;x<L.cols;x++)val[y*L.cols+x]=FN((x+0.5)/L.cols,v,tc,L.ar);}\n' +
+'  equalize(val,L.cols*L.rows,CFG.varia);\n' +
+'  if(MK)for(var q=0;q<MK.length;q++)val[q]*=MK[q];\n' +
+'  var raw=CFG.levels<4?Float32Array.from(val):null;\n' +
+'  ditherPass(val,L.cols,L.rows,CFG.levels,CFG.dither);\n' +
+'  quantize(val,idx,col,L.cols,L.rows,CFG.levels,CFG.invert,CFG.colorMode,CFG.accentAt,raw);\n' +
+'  ctx.fillStyle=CFG.bg;ctx.fillRect(0,0,L.W,L.H);\n' +
+'  var last=CFG.levels-1;\n' +
+'  if(CFG.marca==="tamanho"){\n' +
+'    var G=CFG.ramp.charAt(CFG.ramp.length-1),mx=(CFG.sc||1)*CFG.htMax;\n' +
+'    ctx.textAlign="center";ctx.textBaseline="middle";\n' +
+'    ctx.font=(L.ch*mx).toFixed(2)+\'px "JetBrains Mono",ui-monospace,monospace\';\n' +
+'    for(var yh=0;yh<L.rows;yh++)for(var xh=0;xh<L.cols;xh++){\n' +
+'      var ih=yh*L.cols+xh,kh=idx[ih];if(!kh)continue;var fh=Math.sqrt(kh/last);\n' +
+'      ctx.fillStyle=CFG.ink[Math.min(col[ih],CFG.ink.length-1)];\n' +
+'      if(CFG.blocks){var wh=L.cw*fh*mx,hh=L.ch*fh*mx;ctx.fillRect((xh+0.5)*L.cw-wh/2,(yh+0.5)*L.ch-hh/2,wh,hh);}\n' +
+'      else{ctx.setTransform(fh,0,0,fh,(xh+0.5)*L.cw,(yh+0.5)*L.ch);ctx.fillText(G,0,0);}}\n' +
+'    ctx.setTransform(1,0,0,1,0,0);\n' +
+'  }else if(CFG.blocks){\n' +
+'    for(var y2=0;y2<L.rows;y2++){var x2=0;\n' +
+'      while(x2<L.cols){var i=y2*L.cols+x2,k=idx[i],c=col[i],xe=x2+1;\n' +
+'        while(xe<L.cols&&idx[y2*L.cols+xe]===k&&col[y2*L.cols+xe]===c)xe++;\n' +
+'        if(k>0){ctx.globalAlpha=k/last;ctx.fillStyle=CFG.ink[Math.min(c,CFG.ink.length-1)];\n' +
+'          var sc=CFG.sc||1;\n' +
+'          if(Math.abs(sc-1)<0.005)ctx.fillRect(x2*L.cw,y2*L.ch,(xe-x2)*L.cw,L.ch);\n' +
+'          else for(var xx=x2;xx<xe;xx++)ctx.fillRect(xx*L.cw+L.cw*(1-sc)/2,y2*L.ch+L.ch*(1-sc)/2,L.cw*sc,L.ch*sc);}\n' +
+'        x2=xe;}}\n' +
+'    ctx.globalAlpha=1;\n' +
+'  }else{\n' +
+'    ctx.textAlign="center";ctx.textBaseline="middle";\n' +
+'    ctx.font=(L.ch*(CFG.sc||1)).toFixed(2)+\'px "JetBrains Mono",ui-monospace,monospace\';\n' +
+'    for(var y3=0;y3<L.rows;y3++)for(var x3=0;x3<L.cols;x3++){\n' +
+'      var i3=y3*L.cols+x3,k3=idx[i3];if(k3===0&&CFG.ramp[0]===" ")continue;\n' +
+'      ctx.fillStyle=CFG.ink[Math.min(col[i3],CFG.ink.length-1)];\n' +
+'      ctx.fillText(CFG.ramp[k3],(x3+0.5)*L.cw,(y3+0.5)*L.ch);}\n' +
+'  }\n' +
+'}\n' +
+'var t0=performance.now(),vis=true,reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;\n' +
+'function loop(){\n' +
+'  if(!vis||document.hidden){requestAnimationFrame(loop);return;}\n' +
+'  var t=CFG.anim&&!reduce?((performance.now()-t0)/1000/CFG.period)%1:0;\n' +
+'  frame(t);\n' +
+'  if(CFG.anim&&!reduce)requestAnimationFrame(loop);\n' +
+'}\n' +
+'new ResizeObserver(function(){setup();if(!CFG.anim||reduce)frame(0);}).observe(cv);\n' +
+'if("IntersectionObserver" in window)new IntersectionObserver(function(e){vis=e[0].isIntersecting;}).observe(cv);\n' +
+(g.fam === 'tipo'
+  // a mascara de tipo usa a Geist: carrega se a pagina nao tiver e refaz quando chegar
+  ? 'if(!document.querySelector(\'link[href*="family=Geist"]\')){var gl=document.createElement("link");gl.rel="stylesheet";gl.href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap";document.head.appendChild(gl);}\n' +
+    'if(document.fonts)document.fonts.load(' + JSON.stringify(p.weight + ' 32px Geist') + ').then(function(){setup();if(!CFG.anim||reduce)frame(0);});\n'
+  : '') +
+'setup();loop();\n' +
+'})();\n';
+
+  return '<!-- aurora. textura ASCII · ' + state.gen + ' · seed ' + state.seed +
+         ' · ' + (state.livre ? 'modo livre' : 'sistema Aurora') + ' -->\n' +
+         '<canvas id="aurora-ascii" style="position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block;background:' +
+         state.bg + '"></canvas>\n<script>\n' + body + '<\/script>\n';
+}
+
+/* ====================== SAÍDA DE ARQUIVO ====================== */
+
+function toast(msg, ms){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.hidden = true; }, ms || 3200);
+}
+
+async function saveFile(filename, data){
+  if (RT.downloads){
+    try {
+      await RT.downloads.save({filename, data});
+      toast('Salvo: ' + filename);
+      return true;
+    } catch (e){
+      if (e && e.code === 'declined') { toast('Download cancelado.'); return false; }
+      toast('Não consegui salvar (' + ((e && e.code) || 'erro') + ').');
+      return false;
+    }
+  }
+  try {
+    const blob = data instanceof Blob ? data : new Blob([data]);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('Salvo: ' + filename);
+    return true;
+  } catch (e){
+    toast('Downloads indisponíveis nesta visualização.');
+    return false;
+  }
+}
+
+function fname(ext){
+  const g = state.gen.replace('.', '-');
+  return 'aurora-textura-' + g + '-' + state.seed + (state.livre ? '-livre' : '') + '.' + ext;
+}
+
+/* ====================== EXPORTS ====================== */
+
+async function exportPNG(){
+  if (blockedByCap()) return;
+  const s = clampScale(state.dim.w, state.dim.h, RT.scale);
+  if (s !== RT.scale) toast('Escala reduzida para ' + s + '× — o Safari limita a área do canvas.');
+  const btn = document.getElementById('expPng');
+  btn.disabled = true; btn.textContent = 'PNG…'; RT.exporting = true;
+  try {
+    let blob = null;
+    await renderSequence(state, {targetW: state.dim.w * s, frames:1, t: RT.phase, alpha: RT.alpha},
+      async (c) => { blob = await new Promise(r => c.toBlob(r, 'image/png')); });
+    if (blob) await saveFile(fname('png'), blob);
+  } finally { btn.disabled = false; btn.textContent = 'PNG'; RT.exporting = false; dirty = true; }
+}
+
+async function exportSVG(){
+  if (blockedByCap()) return;
+  const L = layout(state, state.dim.w);
+  const grid = buildGrid(state, RT.phase, L);
+  const svg = emitSVG(state, L, grid);
+  const nodes = (svg.match(/<(path|text)\b/g) || []).length;
+  await saveFile(fname('svg'), new Blob([svg], {type:'image/svg+xml'}));
+  toast(nodes + ' nós no SVG · ' + (grid.ramp.blocks ? 'vetor puro, sem dependência de fonte'
+        : 'requer JetBrains Mono instalada'), 5000);
+}
+
+function hasWebCodecs(){
+  return typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined' && window.Mp4Muxer;
+}
+
+function videoPlan(){
+  const fps = Math.max(8, Math.round(state.fps));
+  const frames = Math.max(2, Math.min(1200, Math.round(fps * state.period * state.voltas)));
+  let W = state.dim.w, H = state.dim.h;
+  const sc = Math.min(1, state.vres / Math.max(W, H));
+  W = Math.max(2, Math.round(W * sc / 2) * 2);          // H.264 exige lado par
+  H = Math.max(2, Math.round(H * sc / 2) * 2);
+  // textura chapada de 2-3 cores comprime muito bem: 12 Mbps era desperdicio,
+  // e arquivo grande e justamente o que faz o download demorar
+  const bpp = state.vq === 'leve' ? 0.05 : state.vq === 'alta' ? 0.20 : 0.10;
+  const bitrate = Math.round(Math.max(400000, Math.min(24000000, bpp * W * H * fps)));
+  return {fps, frames, W, H, bitrate, segundos: frames / fps};
+}
+
+async function exportMP4(){
+  if (blockedByCap()) return;
+  const btn = document.getElementById('expMp4');
+  const {fps, frames, W, H, bitrate} = videoPlan();
+
+  if (!hasWebCodecs()){ await exportRecorder(W, H, fps, frames); return; }
+  const cfg = {codec:'avc1.4d0028', width:W, height:H, bitrate, framerate:fps};
+  let ok = false;
+  try { ok = (await VideoEncoder.isConfigSupported(cfg)).supported; } catch(e){ ok = false; }
+  if (!ok){ await exportRecorder(W, H, fps, frames); return; }
+
+  btn.disabled = true; RT.exporting = true;
+  const t0 = performance.now();
+  try {
+    const muxer = new Mp4Muxer.Muxer({
+      target: new Mp4Muxer.ArrayBufferTarget(),
+      video: {codec:'avc', width:W, height:H},
+      fastStart:'in-memory'
+    });
+    const enc = new VideoEncoder({
+      output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+      error: e => { console.error(e); toast('Falha no encoder: ' + e.message); }
+    });
+    enc.configure(cfg);
+    await renderSequence(state, {targetW: W, frames, voltas: state.voltas}, async (c, i, N) => {
+      if (i % 4 === 0) btn.textContent = Math.round((i / N) * 100) + '%';
+      if (enc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 0));
+      const f = new VideoFrame(c, {timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps)});
+      enc.encode(f, {keyFrame: i % (fps * 2) === 0});
+      f.close();
+    });
+    await enc.flush();
+    muxer.finalize();
+    const blob = new Blob([muxer.target.buffer], {type:'video/mp4'});
+    const seg = ((performance.now() - t0) / 1000).toFixed(1);
+    await saveFile(fname('mp4'), blob);
+    toast(frames + ' quadros · ' + (frames / fps).toFixed(1) + 's de vídeo · ' +
+          (blob.size / 1048576).toFixed(1) + ' MB · gerado em ' + seg + 's', 5000);
+  } catch (e){
+    console.error(e); toast('MP4 falhou: ' + e.message);
+  } finally { btn.disabled = false; btn.textContent = 'MP4'; RT.exporting = false; dirty = true; }
+}
+
+async function exportRecorder(W, H, fps, frames){
+  const mimes = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'];
+  const mime = mimes.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+  if (!mime){ toast('Este navegador não grava vídeo. Use o GIF ou exporte PNG.'); return; }
+  toast('WebCodecs indisponível — gravando em tempo real, a emenda do loop pode variar.', 4500);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  const stream = c.captureStream(fps);
+  const rec = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 10000000});
+  const chunks = [];
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  const done = new Promise(r => { rec.onstop = r; });
+  rec.start();
+  const L = layout(state, W);
+  RT.exporting = true;
+  for (let i = 0; i < frames; i++){
+    paintGrid(ctx, buildGrid(state, ((i / frames) * state.voltas) % 1, L), L, state, {});
+    await new Promise(r => setTimeout(r, 1000 / fps));
+  }
+  rec.stop(); await done;
+  RT.exporting = false; dirty = true;
+  const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+  await saveFile(fname(ext), new Blob(chunks, {type: mime}));
+}
+
+async function exportGIF(){
+  if (blockedByCap()) return;
+  if (!window.GIFENC){ toast('Codificador de GIF não carregou.'); return; }
+  const btn = document.getElementById('expGif');
+  btn.disabled = true;
+  try {
+    const {GIFEncoder, quantize: gq, applyPalette} = window.GIFENC;
+    RT.exporting = true;
+    const fps = Math.min(state.fps, 20);
+    const frames = Math.max(2, Math.min(300, Math.round(fps * state.period * state.voltas)));
+    const maxSide = 720, sc = Math.min(1, maxSide / Math.max(state.dim.w, state.dim.h));
+    const W = Math.round(state.dim.w * sc);
+    const gif = GIFEncoder();
+    let pal = null;
+    await renderSequence(state, {targetW: W, frames, voltas: state.voltas}, async (c, i, N) => {
+      if (i % 4 === 0) btn.textContent = Math.round((i / N) * 100) + '%';
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      if (!pal) pal = gq(d, 16);
+      gif.writeFrame(applyPalette(d, pal), c.width, c.height,
+        {palette: pal, delay: Math.round(1000 / fps), repeat: 0});
+    });
+    gif.finish();
+    await saveFile(fname('gif'), new Blob([gif.bytesView()], {type:'image/gif'}));
+  } catch (e){
+    console.error(e); toast('GIF falhou: ' + e.message);
+  } finally { btn.disabled = false; btn.textContent = 'GIF'; RT.exporting = false; dirty = true; }
+}
+
+async function exportSnippet(){
+  if (blockedByCap()) return;
+  const html = serializeSnippet();
+  let copied = false;
+  try { await navigator.clipboard.writeText(html); copied = true; } catch(e){}
+  await saveFile(fname('html'), new Blob([html], {type:'text/html'}));
+  toast((copied ? 'Copiado e salvo' : 'Salvo') + ' · ' + Math.round(html.length / 1024) + ' KB, autocontido', 4200);
+}
+
+function blockedByCap(){
+  if (!state.livre && RT.orangePct > ORANGE_CAP + 0.0005){
+    toast('Laranja em ' + (RT.orangePct * 100).toFixed(1) + '% da área — o teto do sistema é 10%. Reduza, ou ligue o modo livre.', 5200);
+    return true;
+  }
+  return false;
+}
+
+/* ====================== UI ====================== */
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+function slider(host, label, key, min, max, step, get, set, fmt){
+  host.innerHTML = '';
+  host.className = 'ctl';
+  const lab = document.createElement('div'); lab.className = 'lab';
+  const n = document.createElement('span'); n.className = 'name'; n.textContent = label;
+  const v = document.createElement('span'); v.className = 'val';
+  lab.append(n, v);
+  const r = document.createElement('input');
+  r.type = 'range'; r.min = min; r.max = max; r.step = step;
+  r.id = 'sl-' + key;
+  r.setAttribute('aria-label', label);
+  const sync = () => { r.value = get(); v.textContent = fmt ? fmt(get()) : get(); };
+  r.addEventListener('input', () => { set(parseFloat(r.value)); v.textContent = fmt ? fmt(get()) : get(); invalidate(); });
+  host.append(lab, r);
+  sync();
+  return sync;
+}
+
+function buildGenControls(){
+  const host = $('#genCtls'); host.innerHTML = '';
+  const g = genById(state.gen), p = P();
+  g.controls.forEach(c => {
+    const box = document.createElement('div');
+    if (c.t === 'range'){
+      slider(box, c.l, g.id + '-' + c.k, c.min, c.max, c.step,
+        () => p[c.k], val => { p[c.k] = val; },
+        v => (c.step < 1 ? (+v).toFixed(2) : String(v)));
+    } else if (c.t === 'text'){
+      box.className = 'ctl';
+      box.innerHTML = '<div class="lab"><span class="name">' + c.l + '</span></div>';
+      const i = document.createElement('input');
+      i.type = 'text'; i.value = p[c.k]; i.id = 'tx-' + c.k; i.autocomplete = 'off';
+      i.setAttribute('aria-label', c.l);
+      i.addEventListener('input', () => { p[c.k] = i.value; invalidate(); });
+      box.append(i);
+    } else if (c.t === 'select'){
+      box.className = 'ctl';
+      box.innerHTML = '<div class="lab"><span class="name">' + c.l + '</span></div>';
+      const s = document.createElement('select');
+      s.id = 'se-' + c.k;
+      s.setAttribute('aria-label', c.l);
+      c.opts.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; s.append(o); });
+      s.value = p[c.k];
+      s.addEventListener('change', () => { p[c.k] = s.value; invalidate(); });
+      box.append(s);
+    } else if (c.t === 'toggle'){
+      box.className = 'ctl';
+      const l = document.createElement('label'); l.className = 'tog';
+      l.innerHTML = '<span class="name">' + c.l + '</span>';
+      const i = document.createElement('input'); i.type = 'checkbox'; i.checked = !!p[c.k]; i.id = 'tg-' + c.k;
+      i.addEventListener('change', () => { p[c.k] = i.checked; invalidate(); });
+      l.append(i); box.append(l);
+      if (c.hint){ const h = document.createElement('div'); h.className = 'hint'; h.textContent = c.hint; box.append(h); }
+    } else if (c.t === 'gen'){
+      box.className = 'ctl';
+      box.innerHTML = '<div class="lab"><span class="name">' + c.l + '</span></div>';
+      const s = document.createElement('select');
+      s.id = 'ge-' + c.k;
+      s.setAttribute('aria-label', c.l);
+      GENS.filter(x => x.fam === 'campo' || x.fam === 'jornada').forEach(x => {
+        const o = document.createElement('option'); o.value = x.id; o.textContent = x.label; s.append(o);
+      });
+      s.value = p[c.k];
+      s.addEventListener('change', () => { p[c.k] = s.value; invalidate(); });
+      box.append(s);
+    }
+    host.append(box);
+  });
+
+  if (g.fam === 'imagem'){
+    const d = document.createElement('div');
+    d.id = 'drop'; d.tabIndex = 0;
+    d.textContent = RT.imgName ? RT.imgName : 'Solte uma imagem aqui, ou clique para escolher';
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*'; inp.hidden = true; inp.id = 'imgFile';
+    d.addEventListener('click', () => inp.click());
+    d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } });
+    d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('hot'); });
+    d.addEventListener('dragleave', () => d.classList.remove('hot'));
+    d.addEventListener('drop', e => {
+      e.preventDefault(); d.classList.remove('hot');
+      if (e.dataTransfer.files[0]) loadImage(e.dataTransfer.files[0]);
+    });
+    inp.addEventListener('change', () => { if (inp.files[0]) loadImage(inp.files[0]); });
+    host.prepend(d, inp);
+  }
+}
+
+function loadImage(file){
+  const fr = new FileReader();
+  fr.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      // guarda uma versão reduzida: é o que vai no preset, e basta para a grade
+      const max = 480, s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * s));
+      c.height = Math.max(1, Math.round(img.naturalHeight * s));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      RT.imgData = c.toDataURL('image/jpeg', 0.82);
+      const small = new Image();
+      small.onload = () => { RT.img = small; RT.imgName = file.name; RT.assetsKey = ''; buildGenControls(); invalidate(); };
+      small.src = RT.imgData;
+    };
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+
+let syncCharSize = null, syncVaria = null, syncHtMax = null;
+
+function buildStaticControls(){
+  syncCharSize = slider($('#ctlCols'), 'Tamanho do caractere', 'chsize', 3, 120, 1,
+    () => state.charPx, v => { state.charPx = v; RT.assetsKey = ''; },
+    v => v + 'px · ' + colsFor(state) + ' col');
+  slider($('#ctlGlyph'), 'Espaçamento', 'espaco', 0, 2, 0.02,
+    () => state.espaco,
+    v => { state.espaco = v; RT.assetsKey = ''; RT.atlasKey = ''; if (syncCharSize) syncCharSize(); },
+    v => Math.round(v * 100) + '%');
+  syncVaria = slider($('#ctlEq'), 'Variação', 'varia', 0, 1, 0.01,
+    () => state.varia, v => state.varia = v, v => Math.round(v * 100) + '%');
+  slider($('#ctlAspect'), 'Aspecto da célula', 'aspect', 0.35, 1.2, 0.01, () => state.cellAspect, v => { state.cellAspect = v; RT.assetsKey = ''; }, v => (+v).toFixed(2));
+  slider($('#ctlAccentAt'), 'Limiar do sinal', 'acc', 0.5, 0.99, 0.01, () => state.accentAt, v => state.accentAt = v, v => (+v).toFixed(2));
+  slider($('#ctlPeriod'), 'Período de uma volta', 'per', 1, 60, 0.5,
+    () => state.period, v => state.period = v, v => (+v).toFixed(1) + 's');
+  slider($('#ctlLoopR'), 'Amplitude', 'lr', 0.05, 3, 0.05,
+    () => state.loopR, v => { state.loopR = v; RT.fieldKey = ''; }, v => (+v).toFixed(2));
+  slider($('#ctlCurvaAmt'), 'Intensidade da curva', 'cam', 0, 0.95, 0.05,
+    () => state.curvaAmt, v => state.curvaAmt = v, v => Math.round(v * 100) + '%');
+  syncHtMax = slider($('#ctlHtMax'), 'Tamanho máximo', 'htmax', 0.3, 3, 0.05,
+    () => state.htMax, v => { state.htMax = v; RT.atlasKey = ''; }, v => Math.round(v * 100) + '%');
+  const mk = () => { RT.maskKey = ''; };
+  slider($('#ctlMascTam'), 'Tamanho', 'mtam', 0.05, 1, 0.01,
+    () => state.mascara.tam, v => { state.mascara.tam = v; mk(); }, v => Math.round(v * 100) + '%');
+  slider($('#ctlMascSuave'), 'Suavidade', 'msuave', 0, 0.5, 0.01,
+    () => state.mascara.suave, v => { state.mascara.suave = v; mk(); }, v => Math.round(v * 100) + '%');
+  slider($('#ctlMascIrreg'), 'Irregularidade', 'mirreg', 0, 1, 0.01,
+    () => state.mascara.irreg, v => { state.mascara.irreg = v; mk(); }, v => Math.round(v * 100) + '%');
+  slider($('#ctlFps'), 'FPS', 'fps', 8, 60, 1, () => state.fps, v => state.fps = v);
+  slider($('#ctlVoltas'), 'Voltas no vídeo', 'volt', 1, 6, 1,
+    () => state.voltas, v => state.voltas = v, v => v + (v > 1 ? ' voltas' : ' volta'));
+}
+
+const FORMATS = [
+  ['1:1', 1080, 1080], ['4:5', 1080, 1350], ['3:4', 1080, 1440],
+  ['16:9', 1920, 1080], ['9:16', 1080, 1920]
+];
+
+function buildChips(){
+  const fh = $('#formats'); fh.innerHTML = '';
+  FORMATS.forEach(([l, w, h]) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.type = 'button'; b.textContent = l;
+    b.setAttribute('aria-pressed', String(state.dim.w === w && state.dim.h === h));
+    b.addEventListener('click', () => { state.dim.w = w; state.dim.h = h; syncDim(); invalidate(); });  // syncDim -> fitCanvas
+    fh.append(b);
+  });
+
+  const sw = $('#fgSw'); sw.innerHTML = '';
+  PALETTE.forEach(c => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.style.background = c.hex; b.title = c.name;
+    b.setAttribute('aria-label', 'Tinta ' + c.name);
+    b.setAttribute('aria-pressed', String(state.fg === c.hex));
+    b.addEventListener('click', () => { state.fg = c.hex; buildChips(); invalidate(); });
+    sw.append(b);
+  });
+}
+
+function syncDim(){
+  $('#dimW').value = state.dim.w; $('#dimH').value = state.dim.h;
+  $('#dimVal').textContent = state.dim.w + '×' + state.dim.h;
+  buildChips();
+  if (syncCharSize) syncCharSize();
+  fitCanvas();
+}
+
+function syncBadge(){
+  const b = $('#badge');
+  b.classList.toggle('livre', state.livre);
+  $('#badgeTxt').textContent = state.livre ? 'Modo livre — fora do sistema' : 'Sistema Aurora';
+  $('#livreHint').textContent = state.livre
+    ? 'Destravado. Os exports saem marcados com “-livre” e os presets ficam separados na biblioteca.'
+    : 'Travado no sistema Aurora: paleta fechada, fundo oficial, sem diagonal.';
+  $$('#bgSeg button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.bg === state.bg)));
+  $$('#colorSeg button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.cm === state.colorMode)));
+  $('#ctlAccentAt').hidden = state.colorMode !== 'sinal';
+}
+
+function syncGauge(){
+  const pct = RT.orangePct * 100;
+  const over = !state.livre && RT.orangePct > ORANGE_CAP + 0.0005;
+  const t = $('#gaugeTxt'), bar = $('#gaugeBar');
+  t.textContent = pct.toFixed(1) + '% / 10%';
+  t.classList.toggle('over', over);
+  bar.classList.toggle('over', over);
+  $('#gaugeFill').style.width = Math.min(100, pct / 0.2) + '%';
+}
+
+/* ====================== LOOP DE PREVIEW ====================== */
+
+let dirty = true;
+function invalidate(){
+  RT.fieldKey = '';
+  dirty = true;
+  updateMeta();
+}
+
+function fitCanvas(){
+  const wrap = $('#stageWrap'), cvw = $('#cvWrap'), cv = $('#cv');
+  const availW = Math.max(80, wrap.clientWidth - 48);
+  const availH = Math.max(80, wrap.clientHeight - 48);
+  const ar = state.dim.w / state.dim.h;
+  let w = availW, h = w / ar;
+  if (h > availH){ h = availH; w = h * ar; }
+
+  RT.dpr = Math.min(2, window.devicePixelRatio || 1);
+  const bw = Math.max(8, Math.round(w * RT.dpr));
+  // MESMA conta de layout(): se as duas divergirem, o paint cobre so parte do
+  // buffer e o resto fica com o quadro anterior
+  const bh = Math.max(8, Math.round(bw * state.dim.h / state.dim.w));
+  if (cv.width !== bw || cv.height !== bh){ cv.width = bw; cv.height = bh; }
+
+  const cssW = bw / RT.dpr, cssH = bh / RT.dpr;
+  cvw.style.width = cssW + 'px'; cvw.style.height = cssH + 'px';
+  cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
+  dirty = true;
+}
+
+function updateVidInfo(){
+  const el = $('#vidInfo'); if (!el) return;
+  const p = videoPlan();
+  const mb = p.bitrate * p.segundos / 8 / 1048576;
+  el.textContent = p.segundos.toFixed(1) + 's · ' + p.frames + ' qd · ~' + mb.toFixed(1) + ' MB';
+}
+
+function updateMeta(){
+  const L = layout(state, state.dim.w);
+  $('#meta').textContent = L.cols + '×' + L.rows + ' células · ' + state.dim.w + '×' + state.dim.h + 'px';
+  $('#seedTxt').textContent = 'seed ' + state.seed;
+  updateVidInfo();
+}
+
+function tick(now){
+  RT.raf = requestAnimationFrame(tick);
+  // durante um export o preview pinta em outro tamanho e derruba o cache do
+  // atlas a cada quadro, alem de disputar a thread principal
+  if (RT.exporting){ RT.last = 0; return; }
+  const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if (state.anim && RT.playing && !reduce && !document.hidden){
+    const dt = RT.last ? (now - RT.last) / 1000 : 0;
+    RT.phase = (RT.phase + dt / state.period) % 1;
+    dirty = true;
+    $('#scrub').value = Math.round(RT.phase * 999);
+  }
+  RT.last = now;
+  if (!dirty) return;
+  dirty = false;
+  const cv = $('#cv'), ctx = cv.getContext('2d', {alpha:false});
+  const L = layout(state, cv.width);
+  paintGrid(ctx, buildGrid(state, RT.phase, L), L, state, {});
+  syncGauge();
+}
+
+/* ====================== PRESETS (db) ====================== */
+
+function snapshot(){
+  const s = JSON.parse(JSON.stringify(state));
+  const o = {state: s, criadoEm: new Date().toISOString(), canonico: !s.livre};
+  if (genById(state.gen).fam === 'imagem' && RT.imgData){ o.img = RT.imgData; o.imgName = RT.imgName; }
+  return o;
+}
+
+// a copia normal so traz chaves que ainda existem no estado; os campos do
+// modelo antigo precisam vir explicitamente, senao normalize() nao os ve
+const LEGADO = ['cols', 'fontScale'];
+function hydrate(src){
+  Object.keys(state).forEach(k => { if (k in src) state[k] = src[k]; });
+  if (!('mascara' in src)) state.mascara = Object.assign({}, MASCARA_PADRAO);
+  if (!('marca' in src)) state.marca = 'escala';
+  if (!('htMax' in src)) state.htMax = 1;
+  LEGADO.forEach(k => { if (k in src) state[k] = src[k]; });
+  normalize();
+}
+
+function normalize(){
+  // presets e links salvos antes da retirada do enquadramento trazem frame/mod/free
+  delete state.frame; delete state.mod; delete state.free;
+  // presets salvos no modelo antigo traziam cols + fontScale
+  if (typeof state.charPx !== 'number' || !isFinite(state.charPx)){
+    const c = (typeof state.cols === 'number' && state.cols > 1) ? state.cols : 110;
+    state.charPx = Math.max(3, Math.min(120, Math.round(state.dim.w / c)));
+  }
+  if (typeof state.espaco !== 'number' || !isFinite(state.espaco)){
+    const fs = (typeof state.fontScale === 'number' && state.fontScale > 0) ? state.fontScale : 1;
+    state.espaco = Math.max(0, Math.min(2, 1 / fs - 1));
+  }
+  delete state.cols; delete state.fontScale;
+  state.charPx = Math.max(3, Math.min(120, state.charPx));
+  state.espaco = Math.max(0, Math.min(2, state.espaco));
+  if (typeof state.varia !== 'number' || !isFinite(state.varia)) state.varia = 0;
+  if (typeof state.voltas !== 'number' || !isFinite(state.voltas)) state.voltas = 1;
+  if (typeof state.curva !== 'string') state.curva = 'linear';
+  if (typeof state.curvaAmt !== 'number' || !isFinite(state.curvaAmt)) state.curvaAmt = 0.5;
+  if (typeof state.vres !== 'number' || !isFinite(state.vres)) state.vres = 1080;
+  if (typeof state.vq !== 'string') state.vq = 'padrao';
+  state.period = Math.max(1, Math.min(60, state.period || 8));
+  delete state.dur;
+  if (typeof state.rampCustom !== 'string' || state.rampCustom.length < 2) state.rampCustom = RAMPA_PADRAO;
+  // receitas e links antigos podem apontar para geradores que sairam
+  if (!GENS.some(g => g.id === state.gen)) state.gen = 'campo.ruido';
+  const mm = state.mascara;
+  state.mascara = Object.assign({}, MASCARA_PADRAO, (mm && typeof mm === 'object') ? mm : {});
+  if (!FASES_IDS.includes(state.fase)) state.fase = 'discovery';
+  if (state.marca !== 'tamanho') state.marca = 'escala';
+  state.htMax = Math.max(0.3, Math.min(3, +state.htMax || 1));
+  const gj = genById(state.gen); if (gj.fam === 'jornada') state.fase = gj.fase;
+  RT.maskKey = '';
+  GENS.forEach(g => {
+    const p = state.params[g.id] || (state.params[g.id] = defaults(g));
+    g.controls.forEach(c => {
+      if (c.t === 'gen' && !GENS.some(x => x.id === p[c.k] && x.fam === 'campo')) p[c.k] = c.d;
+    });
+  });
+}
+
+function applyPreset(doc){
+  hydrate(doc.state);
+  RT.assetsKey = ''; RT.fieldKey = ''; RT.atlasKey = '';
+  const finish = () => {
+    selectFamily(genById(state.gen).fam, true);
+    buildGenControls(); buildStaticControls(); buildChips();
+    syncDim(); syncBadge(); syncAllInputs();
+    invalidate(); fitCanvas();
+    toast('Carregado: ' + (doc.nome || 'textura'));
+  };
+  if (doc.img){
+    const im = new Image();
+    im.onload = () => { RT.img = im; RT.imgData = doc.img; RT.imgName = doc.imgName || 'imagem'; finish(); };
+    im.onerror = finish;
+    im.src = doc.img;
+  } else finish();
+}
+
+// Fora do claude.ai nao existe capability nenhuma. A biblioteca cai para o
+// armazenamento do proprio navegador, e as receitas viajam por JSON.
+const LS_KEY = 'aurora-ascii-texturas';
+function lsAll(){
+  try { const v = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); return Array.isArray(v) ? v : []; }
+  catch(e){ return []; }
+}
+function lsWrite(arr){
+  try { localStorage.setItem(LS_KEY, JSON.stringify(arr)); return true; }
+  catch(e){ toast('O armazenamento do navegador está cheio. Exporte as receitas e apague algumas.'); return false; }
+}
+function novoId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+function renderLib(){
+  const msg = $('#libMsg'), lib = $('#lib');
+  lib.innerHTML = '';
+  const compartilhada = !!RT.db;
+  if (!RT.presets.length){
+    msg.textContent = compartilhada
+      ? 'Nenhuma textura salva ainda. Ajuste, nomeie e salve — a receita fica reproduzível para o time.'
+      : 'Nenhuma textura salva ainda. Aqui elas ficam neste navegador; use Exportar receitas para levá-las adiante.';
+    return;
+  }
+  msg.textContent = RT.presets.length + ' textura(s) · ' +
+    (compartilhada ? 'visíveis para quem abrir este link.' : 'guardadas neste navegador.');
+  RT.presets.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'preset';
+    const load = document.createElement('button');
+    load.className = 'pload'; load.type = 'button';
+    load.setAttribute('aria-label', 'Carregar ' + (p.nome || 'textura'));
+    load.innerHTML = '<img alt="" src="' + (p.thumb || '') + '">';
+    load.addEventListener('click', () => applyPreset(p));
+    const pn = document.createElement('span');
+    pn.className = 'pn';
+    const nm = document.createElement('span');
+    nm.textContent = p.nome || 'sem nome';
+    const dot = document.createElement('i');
+    if (!p.canonico) dot.className = 'livre';
+    const del = document.createElement('button');
+    del.className = 'pdel'; del.type = 'button'; del.textContent = '\u00d7';
+    del.setAttribute('aria-label', 'Apagar ' + (p.nome || 'textura'));
+    del.addEventListener('click', () => apagarPreset(p));
+    pn.append(nm, dot, del);
+    card.append(load, pn);
+    card.title = (p.nome || '') + (p.canonico ? ' · sistema Aurora' : ' · modo livre');
+    lib.append(card);
+  });
+}
+
+async function loadPresets(){
+  if (!RT.db){ RT.presets = lsAll(); renderLib(); return; }
+  try {
+    const snap = await RT.db.collection('texturas').orderBy('criadoEm', 'desc').limit(60).get();
+    RT.presets = snap.docs.map(d => ({id: d.id, ...d.data()}));
+    renderLib();
+  } catch (e){ $('#libMsg').textContent = 'Não consegui ler a biblioteca (' + (e.code || 'erro') + ').'; }
+}
+
+async function apagarPreset(p){
+  if (!confirm('Apagar “' + (p.nome || 'sem nome') + '”?')) return;
+  if (RT.db){
+    try { await RT.db.collection('texturas').doc(p.id).delete(); } catch(e){ toast('Não consegui apagar.'); return; }
+    loadPresets();
+  } else {
+    lsWrite(lsAll().filter(x => x.id !== p.id));
+    RT.presets = lsAll(); renderLib();
+  }
+  toast('Apagado.');
+}
+
+async function exportReceitas(){
+  if (!RT.presets.length){ toast('Não há receitas para exportar.'); return; }
+  const doc = {formato: 'aurora-ascii-studio', versao: 1, texturas: RT.presets};
+  await saveFile('aurora-texturas.json', new Blob([JSON.stringify(doc, null, 2)], {type:'application/json'}));
+}
+
+async function importReceitas(file){
+  let doc;
+  try { doc = JSON.parse(await file.text()); }
+  catch(e){ toast('Arquivo inválido — não é JSON.'); return; }
+  const lista = Array.isArray(doc) ? doc : (doc && doc.texturas);
+  if (!Array.isArray(lista) || !lista.length){ toast('Nenhuma textura nesse arquivo.'); return; }
+  const validas = lista.filter(t => t && t.state && typeof t.state === 'object');
+  if (!validas.length){ toast('Nenhuma receita reconhecível nesse arquivo.'); return; }
+  if (RT.db){
+    let ok = 0;
+    for (const t of validas){
+      const {id, ...resto} = t;
+      try { await RT.db.collection('texturas').add(resto); ok++; } catch(e){}
+    }
+    toast(ok + ' de ' + validas.length + ' receita(s) importada(s).');
+    loadPresets();
+  } else {
+    const atual = lsAll();
+    const novas = validas.map(t => Object.assign({}, t, {id: novoId()}));
+    if (lsWrite(novas.concat(atual))){
+      RT.presets = lsAll(); renderLib();
+      toast(novas.length + ' receita(s) importada(s).');
+    }
+  }
+}
+
+async function savePreset(){
+  const nome = $('#presetName').value.trim();
+  if (!nome){ toast('Dê um nome à textura antes de salvar.'); return; }
+  const btn = $('#savePreset'); btn.disabled = true;
+  try {
+    // thumb pequena, própria do preset
+    const c = document.createElement('canvas');
+    const L = layout(state, 240);
+    c.width = L.W; c.height = L.H;
+    paintGrid(c.getContext('2d'), buildGrid(state, RT.phase, L), L, state, {});
+    const doc = snapshot();
+    doc.nome = nome;
+    doc.thumb = c.toDataURL('image/jpeg', 0.7);
+    if (RT.db){
+      await RT.db.collection('texturas').add(doc);
+      loadPresets();
+    } else {
+      doc.id = novoId();
+      if (!lsWrite([doc].concat(lsAll()))) return;
+      RT.presets = lsAll(); renderLib();
+    }
+    $('#presetName').value = '';
+    toast('Salvo: ' + nome);
+  } catch (e){
+    toast(e.code === 'quota_exceeded' ? 'A biblioteca está cheia — apague texturas antigas.' : 'Não consegui salvar (' + (e.code || 'erro') + ').');
+  } finally { btn.disabled = false; }
+}
+
+/* ====================== PERMALINK ====================== */
+
+function toHash(){
+  try {
+    const s = JSON.parse(JSON.stringify(state));
+    return btoa(unescape(encodeURIComponent(JSON.stringify(s))));
+  } catch(e){ return ''; }
+}
+function fromHash(){
+  try {
+    const h = location.hash.slice(1);
+    if (!h) return false;
+    hydrate(JSON.parse(decodeURIComponent(escape(atob(h)))));
+    return true;
+  } catch(e){ return false; }
+}
+
+/* ====================== WIRING ====================== */
+
+const FASES = {
+  discovery: 'Conectar a tese ao ecossistema: um sinal que se propaga em ondas.',
+  build: 'Construir e testar em mercado: partes que se juntam numa forma só.',
+  scale: 'Lançar e escalar: uma espiral que se abre e ocupa o espaço.'
+};
+
+const LOOK_PADRAO = {rampCustom: RAMPA_PADRAO, dither: 'none', marca: 'escala', htMax: 1, charPx: 10};
+function applyGenLook(prev){
+  const g = genById(state.gen), pg = prev ? genById(prev) : null;
+  if (!g.look && !(pg && pg.look)) return;
+  Object.assign(state, LOOK_PADRAO, g.look || {});
+  RT.atlasKey = ''; RT.assetsKey = '';
+  if (syncCharSize) syncCharSize();
+  if (typeof syncAllInputs === 'function' && $('#rampPreset').options.length) syncAllInputs();
+  if (syncHtMax) syncHtMax();
+}
+
+function applyGenVaria(){
+  // campo/imagem/tipo saem com faixa estreita e ganham em equalizar; os da
+  // jornada ja concentram massa nos extremos de proposito
+  const g = genById(state.gen);
+  state.varia = (typeof g.varia === 'number') ? g.varia : 0.65;
+  if (syncVaria) syncVaria();
+}
+
+function syncFase(){
+  $$('#faseSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.fase === state.fase)));
+  $('#faseHint').textContent = FASES[state.fase] || '';
+}
+
+function selectFamily(fam, silent){
+  $$('#families button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.fam === fam)));
+  const cur = genById(state.gen);
+  if (silent && fam === 'jornada' && cur.fam === 'jornada') state.fase = cur.fase;
+  $('#faseBox').hidden = fam !== 'jornada';
+  syncFase();
+  const sel = $('#genSel');
+  sel.innerHTML = '';
+  GENS.filter(g => g.fam === fam && (fam !== 'jornada' || g.fase === state.fase)).forEach(g => {
+    const o = document.createElement('option'); o.value = g.id; o.textContent = g.label; sel.append(o);
+  });
+  if (!silent || cur.fam !== fam || (fam === 'jornada' && cur.fase !== state.fase)){
+    const prev = state.gen;
+    state.gen = sel.options[0].value;
+    applyGenVaria();
+    applyGenLook(prev);
+  }
+  sel.value = state.gen;
+  buildGenControls();
+  if (!silent) invalidate();
+}
+
+function syncRampPreset(){
+  const r = RAMPAS.find(x => x.chars === state.rampCustom);
+  $('#rampPreset').value = r ? r.id : 'custom';
+}
+
+function syncMarca(){
+  $$('#marcaSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.marca === state.marca)));
+  $('#ctlHtMax').hidden = state.marca !== 'tamanho';
+}
+
+function syncAllInputs(){
+  syncMarca();
+  $('#mascForma').value = state.mascara.forma;
+  $('#mascCtls').hidden = state.mascara.forma === 'nenhuma';
+  $('#rampCustom').value = state.rampCustom;
+  syncRampPreset();
+  const rn = $('#rampN'); if (rn) rn.textContent = activeRamp().chars.length + ' níveis';
+  $('#invert').checked = state.invert;
+  $('#dither').value = state.dither;
+  $('#anim').checked = state.anim;
+  $('#curva').value = state.curva;
+  $('#vres').value = String(state.vres);
+  $('#vq').value = state.vq;
+  $('#livre').checked = state.livre;
+  $('#alpha').checked = RT.alpha;
+}
+
+function wire(){
+  $$('#families button').forEach(b => b.addEventListener('click', () => selectFamily(b.dataset.fam)));
+  $('#genSel').addEventListener('change', e => { const prev = state.gen; state.gen = e.target.value; applyGenVaria(); applyGenLook(prev); buildGenControls(); invalidate(); });
+  $$('#faseSeg button').forEach(b => b.addEventListener('click', () => {
+    if (state.fase === b.dataset.fase) return;
+    state.fase = b.dataset.fase; selectFamily('jornada');
+  }));
+  $$('#marcaSeg button').forEach(b => b.addEventListener('click', () => {
+    state.marca = b.dataset.marca; RT.atlasKey = ''; syncMarca(); invalidate();
+  }));
+  $('#mascForma').addEventListener('change', e => {
+    state.mascara.forma = e.target.value; RT.maskKey = '';
+    $('#mascCtls').hidden = state.mascara.forma === 'nenhuma';
+    invalidate();
+  });
+
+  const rp = $('#rampPreset');
+  RAMPAS.forEach(r => { const o = document.createElement('option'); o.value = r.id; o.textContent = r.label; rp.append(o); });
+  const oc = document.createElement('option'); oc.value = 'custom'; oc.textContent = 'Personalizada'; rp.append(oc);
+  syncRampPreset();
+  rp.addEventListener('change', e => {
+    const r = RAMPAS.find(x => x.id === e.target.value);
+    if (!r){ $('#rampCustom').focus(); return; }
+    state.rampCustom = r.chars; $('#rampCustom').value = r.chars;
+    $('#rampN').textContent = activeRamp().chars.length + ' níveis'; invalidate();
+  });
+  $('#rampCustom').addEventListener('input', e => { state.rampCustom = e.target.value; $('#rampN').textContent = activeRamp().chars.length + ' níveis'; syncRampPreset(); invalidate(); });
+  $('#invert').addEventListener('change', e => { state.invert = e.target.checked; invalidate(); });
+  $('#dither').addEventListener('change', e => { state.dither = e.target.value; invalidate(); });
+  $('#anim').addEventListener('change', e => { state.anim = e.target.checked; invalidate(); });
+  $('#curva').addEventListener('change', e => { state.curva = e.target.value; invalidate(); });
+  $('#vres').addEventListener('change', e => { state.vres = +e.target.value; updateVidInfo(); });
+  $('#vq').addEventListener('change', e => { state.vq = e.target.value; updateVidInfo(); });
+  $('#libExport').addEventListener('click', exportReceitas);
+  $('#libImport').addEventListener('click', () => $('#libFile').click());
+  $('#libFile').addEventListener('change', e => { if (e.target.files[0]) importReceitas(e.target.files[0]); e.target.value = ''; });
+
+  $('#dimW').addEventListener('change', e => { state.dim.w = Math.max(16, Math.min(8000, +e.target.value || 1080)); syncDim(); invalidate(); });
+  $('#dimH').addEventListener('change', e => { state.dim.h = Math.max(16, Math.min(8000, +e.target.value || 1350)); syncDim(); invalidate(); });
+
+  $$('#bgSeg button').forEach(b => b.addEventListener('click', () => {
+    state.bg = b.dataset.bg;
+    if (!state.livre) state.fg = state.bg === '#101011' ? '#EDEDED' : '#101011';
+    buildChips(); syncBadge(); invalidate();
+  }));
+  $$('#colorSeg button').forEach(b => b.addEventListener('click', () => { state.colorMode = b.dataset.cm; syncBadge(); invalidate(); }));
+  $$('#scaleSeg button').forEach(b => b.addEventListener('click', () => {
+    RT.scale = +b.dataset.s;
+    $$('#scaleSeg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  $('#alpha').addEventListener('change', e => { RT.alpha = e.target.checked; });
+
+  $('#livre').addEventListener('change', e => {
+    state.livre = e.target.checked;
+    syncBadge(); syncGauge(); invalidate();
+  });
+
+  $('#play').addEventListener('click', () => {
+    RT.playing = !RT.playing;
+    $('#play').textContent = RT.playing ? 'Pausar' : 'Tocar';
+  });
+  $('#scrub').addEventListener('input', e => {
+    RT.playing = false; $('#play').textContent = 'Tocar';
+    RT.phase = (+e.target.value) / 999; dirty = true;
+  });
+  $('#reseed').addEventListener('click', () => {
+    state.seed = (Math.random() * 4294967295) >>> 0;
+    invalidate();
+  });
+  $('#copyLink').addEventListener('click', async () => {
+    const url = location.origin + location.pathname + '#' + toHash();
+    try { await navigator.clipboard.writeText(url); toast('Link da textura copiado.'); }
+    catch(e){ location.hash = toHash(); toast('Link na barra de endereço.'); }
+  });
+
+  $('#expPng').addEventListener('click', exportPNG);
+  $('#expSvg').addEventListener('click', exportSVG);
+  $('#expMp4').addEventListener('click', exportMP4);
+  $('#expGif').addEventListener('click', exportGIF);
+  $('#expSnippet').addEventListener('click', exportSnippet);
+  $('#savePreset').addEventListener('click', savePreset);
+
+  let rt = 0;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fitCanvas, 120); });
+}
+
+/* ====================== BOOT ====================== */
+
+async function boot(){
+  // a fonte tem de estar carregada ANTES do primeiro atlas, senão ele nasce
+  // com a fonte de fallback e nunca se corrige
+  try {
+    if (document.fonts && document.fonts.load){
+      await Promise.race([
+        Promise.all([
+          document.fonts.load('400 32px "JetBrains Mono"'),
+          document.fonts.load('600 32px "JetBrains Mono"')
+        ]),
+        new Promise(r => setTimeout(r, 2500))
+      ]);
+    }
+  } catch(e){}
+
+  RT.wm = new Image();
+  RT.wm.src = WORDMARK_SVG;
+
+  fromHash();
+
+  selectFamily(genById(state.gen).fam, true);
+  buildStaticControls();
+  buildChips();
+  syncDim(); syncBadge(); syncAllInputs();
+  wire();
+  fitCanvas();
+  updateMeta();
+
+  const hint = $('#expHint');
+  const bits = [];
+  bits.push(hasWebCodecs() ? 'MP4 por WebCodecs, quadro a quadro.' : 'Sem WebCodecs: o MP4 cai para gravação em tempo real.');
+  if (!window.GIFENC){ $('#expGif').disabled = true; bits.push('GIF indisponível.'); }
+  hint.textContent = bits.join(' ');
+
+  RT.raf = requestAnimationFrame(tick);
+
+  // capabilities — ausência é normal, degrade em silêncio
+  if (window.claude && window.claude.use){
+    try { RT.downloads = await claude.use('downloads'); } catch(e){}
+    try { RT.db = await claude.use('db'); } catch(e){}
+  }
+  loadPresets();
+}
+
+boot();
+</script>
+
+</body>
+</html>

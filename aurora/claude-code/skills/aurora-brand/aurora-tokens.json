@@ -851,7 +851,7 @@
       "cortina": "laranja em quadrados, só ao abrir o deck",
       "reduzir_movimento": "tudo para"
     },
-    "modelo": "../modelos/deck-atria/",
+    "modelo": "../../../modelos/deck-atria/",
     "_origem": "Deck executivo do case Atria, 01/out."
   }
 }

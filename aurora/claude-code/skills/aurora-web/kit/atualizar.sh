@@ -2,8 +2,8 @@
 # Monta (ou atualiza) o kit da skill aurora-web a partir do projeto da LP.
 # A LP (~/aurora-lp) é a fonte da verdade do código; o kit é uma cópia só das peças
 # reutilizáveis — sem as seções da LP, sem conteúdo e SEM os arquivos da Britti Sans.
-# Uso: aurora/aurora-web/kit/atualizar.sh            (padrão: ~/aurora-lp)
-#      AURORA_LP=/outro/caminho aurora/aurora-web/kit/atualizar.sh
+# Uso: aurora/claude-code/skills/aurora-web/kit/atualizar.sh            (padrão: ~/aurora-lp)
+#      AURORA_LP=/outro/caminho aurora/claude-code/skills/aurora-web/kit/atualizar.sh
 set -euo pipefail
 
 ORIGEM="${AURORA_LP:-$HOME/aurora-lp}"

@@ -13,12 +13,12 @@ página web ou tela de app. Sua única tarefa é auditar, não corrigir e não r
 
 Leia as regras. Você só tem a ferramenta Read, então leia os arquivos direto:
 
-- `/Users/rodolfoventura/beyond-brand-skills/aurora/aurora-brand/SKILL.md` — sistema visual
-- `/Users/rodolfoventura/beyond-brand-skills/aurora/aurora-brand/aurora-tokens.json` — hex e medidas
-- `/Users/rodolfoventura/beyond-brand-skills/aurora/aurora-verbal/SKILL.md` — texto da peça
-- `/Users/rodolfoventura/beyond-brand-skills/aurora/aurora-open-questions/SKILL.md` — o que é
+- `/Users/rodolfoventura/beyond-brand-skills/aurora/claude-code/skills/aurora-brand/SKILL.md` — sistema visual
+- `/Users/rodolfoventura/beyond-brand-skills/aurora/claude-code/skills/aurora-brand/aurora-tokens.json` — hex e medidas
+- `/Users/rodolfoventura/beyond-brand-skills/aurora/claude-code/skills/aurora-verbal/SKILL.md` — texto da peça
+- `/Users/rodolfoventura/beyond-brand-skills/aurora/claude-code/skills/aurora-open-questions/SKILL.md` — o que é
   pendência de julgamento e não falha
-- `/Users/rodolfoventura/beyond-brand-skills/aurora/aurora-web/SKILL.md` — só se for página
+- `/Users/rodolfoventura/beyond-brand-skills/aurora/claude-code/skills/aurora-web/SKILL.md` — só se for página
   web ou tela de app
 
 Depois leia o PNG da peça.

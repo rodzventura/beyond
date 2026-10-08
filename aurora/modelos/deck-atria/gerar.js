@@ -379,7 +379,7 @@ section>*{position:absolute}
 }
 
 function renderLive() {
-  const kernel = fs.readFileSync(path.join(__dirname, '../../aurora-web/kit/src/texture/studio.generated.js'), 'utf8')
+  const kernel = fs.readFileSync(path.join(__dirname, '../../claude-code/skills/aurora-web/kit/src/texture/studio.generated.js'), 'utf8')
     .replace(/^export \{[^}]*\};?\s*$/m, '');
   const workerSrc = kernel + `
 // campo.ts (kit aurora-web), em JS

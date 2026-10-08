@@ -239,7 +239,7 @@ Fechado no relatório do case Atria (01/out), para o 3:4:
 ## Apresentação
 
 Fechado no deck executivo do case Atria (01/out). Comando: `/aurora-apresentacao`. Modelo
-de referência (gerador das três saídas): `../modelos/deck-atria/`. Valores em
+de referência (gerador das três saídas): `../../../modelos/deck-atria/`. Valores em
 `aurora-tokens.json` → `apresentacao`.
 
 **Formato e grid.** 16:9 em 1920 × 1080; módulo do grid 6 × 8 de 320 × 135; margem 48.

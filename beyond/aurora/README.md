@@ -78,7 +78,7 @@ As skills precisam estar em `~/.claude/skills/` para o Claude Code encontrá-las
 Este repositório é a fonte da verdade; `~/.claude/skills/` aponta pra cá via symlink:
 
 ```bash
-git clone git@github.com:rodzventura/beyond-brand-skills.git ~/beyond-brand-skills
+git clone git@github.com:rodzventura/beyond.git ~/beyond-brand-skills
 A=~/beyond-brand-skills/beyond/aurora/claude-code
 mkdir -p ~/.claude/skills ~/.claude/agents ~/.claude/commands
 for s in aurora-brand aurora-verbal aurora-open-questions aurora-web; do
